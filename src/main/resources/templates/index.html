@@ -2,25 +2,67 @@
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
-  <title>勤怠システム</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>打刻 — 勤怠システム</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
-  <p><a th:href="@{/shifts}">シフト画面へ →</a></p>
-  <h1>打刻</h1>
-  <form method="post">
-    <input type="text" name="employeeCode" placeholder="ID（例: A001）" required>
-    <button type="submit" th:formaction="@{/clock-in}">出勤</button>
-    <button type="submit" th:formaction="@{/clock-out}">退勤</button>
-  </form>
+  <div th:replace="~{fragments :: top-nav('punch')}"></div>
+  <div class="page page-stamp">
+    <header class="hero hero-compact">
+      <div th:replace="~{fragments :: mascot}"></div>
+      <div class="hero-text">
+        <h1>打刻</h1>
+        <p>
+          <span th:text="${currentUser.displayName}">名前</span> さん、
+          <span th:if="${working}">出勤中です</span>
+          <span th:unless="${working}">まだ出勤前です</span>
+        </p>
+      </div>
+    </header>
 
-  <h2>勤怠一覧</h2>
-  <table border="1">
-    <tr><th>ID</th><th>出勤</th><th>退勤</th></tr>
-    <tr th:each="r : ${records}">
-      <td th:text="${r.employeeCode}"></td>
-      <td th:text="${#temporals.format(r.clockIn, 'yyyy-MM-dd HH:mm')}"></td>
-      <td th:text="${r.clockOut != null ? #temporals.format(r.clockOut, 'yyyy-MM-dd HH:mm') : '-'}"></td>
-    </tr>
-  </table>
+    <section class="panel">
+      <p th:if="${punchMessage}" class="flash punch-flash"
+         th:classappend="${punchKind == 'in' ? ' punch-flash-in' : (punchKind == 'early' ? ' punch-flash-early' : ' punch-flash-out')}"
+         th:text="${punchMessage}">今日も一日頑張ろう！</p>
+      <p th:if="${param.geo}" class="flash flash-error">位置情報がないため打刻できません。許可してから、もう一度ボタンを押してください。</p>
+      <div class="btn-row">
+        <form th:action="@{/clock-in}" method="post" class="btn-form geo-form">
+          <input type="hidden" name="lat" class="geo-lat">
+          <input type="hidden" name="lng" class="geo-lng">
+          <button class="btn btn-in" type="submit" th:disabled="${working}">
+            <span class="btn-icon icon-sun" aria-hidden="true"></span>
+            出勤
+          </button>
+        </form>
+        <form th:action="@{/clock-out}" method="post" class="btn-form geo-form">
+          <input type="hidden" name="lat" class="geo-lat">
+          <input type="hidden" name="lng" class="geo-lng">
+          <button class="btn btn-out" type="submit" th:disabled="${!working}">
+            <span class="btn-icon icon-moon" aria-hidden="true"></span>
+            退勤
+          </button>
+        </form>
+      </div>
+      <div class="btn-row btn-row-sub">
+        <form th:action="@{/early-leave}" method="post" class="btn-form geo-form">
+          <input type="hidden" name="lat" class="geo-lat">
+          <input type="hidden" name="lng" class="geo-lng">
+          <button class="btn btn-early" type="submit" th:disabled="${!working}">
+            <span class="btn-icon icon-early" aria-hidden="true"></span>
+            早退
+          </button>
+        </form>
+      </div>
+      <div class="hints">
+        <span class="hint"><strong>緑</strong> = 出勤スタート</span>
+        <span class="hint"><strong>オレンジ</strong> = 退勤おしまい</span>
+        <span class="hint"><strong>黄色</strong> = 早退</span>
+        <span class="hint" id="geo-status">出勤・退勤・早退を押すと位置情報を確認します</span>
+      </div>
+    </section>
+  </div>
+
+  <script th:src="@{/js/geo-punch.js}"></script>
 </body>
 </html>

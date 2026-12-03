@@ -1,0 +1,5 @@
+# このファイルを application-local.properties にコピーし、
+# A5M2 で使っている接続情報を書いてください。
+spring.datasource.url=jdbc:postgresql://localhost:5432/kintai
+spring.datasource.username=postgres
+spring.datasource.password=ここにA5M2のパスワード

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>月次レポート — 勤怠システム</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+  <div th:replace="~{fragments :: top-nav('admin')}"></div>
+  <div class="page">
+    <header class="hero hero-compact">
+      <div th:replace="~{fragments :: mascot}"></div>
+      <div class="hero-text">
+        <h1>月次レポート</h1>
+        <p>稼働者ごとの出勤日数と労働時間</p>
+        <a class="nav-link" th:href="@{/admin}"><span class="arrow">←</span> 管理へ戻る</a>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="month-switcher">
+        <a class="nav-link" th:href="@{/admin/reports(month=${prevMonth})}">← 前月</a>
+        <strong th:text="${yearMonth.year + '年' + yearMonth.monthValue + '月度'}">2026年12月度</strong>
+        <a class="nav-link" th:href="@{/admin/reports(month=${nextMonth})}">翌月 →</a>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>稼働者名</th><th>出勤日数</th><th>合計労働時間</th></tr>
+          </thead>
+          <tbody>
+            <tr th:each="row : ${rows}">
+              <td><span class="pill" th:text="${row.displayName}"></span></td>
+              <td th:text="${row.workDays + '日'}"></td>
+              <td th:text="${row.totalHoursLabel}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(rows)}">
+              <td colspan="3" class="empty">この月の退勤済み打刻はまだありません。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="hints">
+        <span class="hint">退勤済みの打刻だけを集計します</span>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

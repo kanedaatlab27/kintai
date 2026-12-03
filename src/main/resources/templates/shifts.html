@@ -2,34 +2,97 @@
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>シフト</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
-  <p><a th:href="@{/}">← 打刻画面へ</a></p>
-  <h1>シフト登録</h1>
-  <form method="post" th:action="@{/shifts}">
-    <input type="text" name="employeeCode" placeholder="ID（例: A001）" required>
-    <input type="date" name="shiftDate" required>
-    <input type="time" name="startTime" required>
-    〜
-    <input type="time" name="endTime" required>
-    <button type="submit">登録</button>
-  </form>
+  <div th:replace="~{fragments :: top-nav('admin')}"></div>
+  <div class="page">
+    <header class="hero">
+      <div class="mascot" aria-hidden="true">
+        <span class="mascot-ear left"></span>
+        <span class="mascot-ear right"></span>
+        <div class="mascot-face">
+          <span class="mascot-cheek left"></span>
+          <span class="mascot-cheek right"></span>
+          <span class="mascot-smile"></span>
+          <div class="mascot-hands">
+            <span class="hour"></span>
+            <span class="minute"></span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-text">
+        <h1>シフト登録</h1>
+        <p>いつ・だれが・何時から何時まで、をかんたん登録</p>
+        <a class="nav-link" th:href="@{/admin}"><span class="arrow">←</span> 管理者ページへ</a>
+        <a class="nav-link" th:href="@{/}">打刻画面へ</a>
+      </div>
+    </header>
 
-  <h2>シフト一覧</h2>
-  <table border="1">
-    <tr><th>日付</th><th>ID</th><th>開始</th><th>終了</th><th></th></tr>
-    <tr th:each="s : ${shifts}">
-      <td th:text="${s.shiftDate}"></td>
-      <td th:text="${s.employeeCode}"></td>
-      <td th:text="${#temporals.format(s.startTime, 'HH:mm')}"></td>
-      <td th:text="${#temporals.format(s.endTime, 'HH:mm')}"></td>
-      <td>
-        <form method="post" th:action="@{/shifts/{id}/delete(id=${s.id})}">
-          <button type="submit">削除</button>
-        </form>
-      </td>
-    </tr>
-  </table>
+    <section class="panel">
+      <h2><span class="badge">＋</span> 新しいシフト</h2>
+      <form class="shift-form" method="post" th:action="@{/shifts}">
+        <div class="field">
+          <label for="employeeCode">稼働者名</label>
+          <input id="employeeCode" type="text" name="employeeCode" placeholder="例: 山田太郎" required>
+        </div>
+        <div class="field">
+          <label for="shiftDate">日付</label>
+          <input id="shiftDate" type="date" name="shiftDate" required>
+        </div>
+        <div class="time-range">
+          <div class="field">
+            <label for="startTime">開始</label>
+            <input id="startTime" type="time" name="startTime" required>
+          </div>
+          <span class="tilde">〜</span>
+          <div class="field">
+            <label for="endTime">終了</label>
+            <input id="endTime" type="time" name="endTime" required>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit">
+            <span class="btn-icon icon-plus" aria-hidden="true"></span>
+            登録する
+          </button>
+        </div>
+      </form>
+      <div class="hints">
+        <span class="hint">日付と時間をいれて <strong>登録</strong></span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2><span class="badge">≡</span> シフト一覧</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>日付</th><th>稼働者名</th><th>開始</th><th>終了</th><th></th></tr>
+          </thead>
+          <tbody>
+            <tr th:each="s : ${shifts}">
+              <td th:text="${s.shiftDate}"></td>
+              <td><span class="pill" th:text="${s.employeeCode}"></span></td>
+              <td class="time-in" th:text="${#temporals.format(s.startTime, 'HH:mm')}"></td>
+              <td class="time-out" th:text="${#temporals.format(s.endTime, 'HH:mm')}"></td>
+              <td>
+                <form class="inline-form" method="post" th:action="@{/shifts/{id}/delete(id=${s.id})}">
+                  <button class="btn btn-danger" type="submit">削除</button>
+                </form>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(shifts)}">
+              <td colspan="5" class="empty">シフトはまだありません。うえのフォームから登録してみよう！</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="footer-note">予定どおりに、あたたかく</p>
+  </div>
 </body>
 </html>

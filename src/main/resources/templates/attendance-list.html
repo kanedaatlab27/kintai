@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>勤怠一覧 — 管理者</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+  <div th:replace="~{fragments :: top-nav('attendance')}"></div>
+  <div class="page">
+    <header class="hero hero-compact">
+      <div th:replace="~{fragments :: mascot}"></div>
+      <div class="hero-text">
+        <h1>勤怠一覧</h1>
+        <p><span th:text="${#temporals.format(today, 'yyyy年M月d日')}">今日</span> に出勤した人だけ表示</p>
+        <a class="nav-link" th:href="@{/admin}"><span class="arrow">←</span> 管理へ戻る</a>
+      </div>
+    </header>
+
+    <section class="panel attendance-alert" th:if="${alertActive && !#lists.isEmpty(missingWorkers)}">
+      <h2><span class="badge badge-alert">！</span> 9:45を過ぎても未出勤です</h2>
+      <ul class="alert-list">
+        <li th:each="u : ${missingWorkers}">
+          <span class="pill pill-alert" th:text="${u.displayName}">名前</span>
+          <span>さんが出勤できていません</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="panel">
+      <h2><span class="badge">✦</span> 今日の勤怠一覧</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>稼働者名</th><th>出勤</th><th>退勤</th><th>出勤位置</th><th>退勤位置</th></tr>
+          </thead>
+          <tbody>
+            <tr th:each="r : ${records}">
+              <td><span class="pill" th:text="${r.user.displayName}"></span></td>
+              <td class="time-in" th:text="${#temporals.format(r.clockIn, 'HH:mm')}"></td>
+              <td class="time-out">
+                <span th:text="${r.clockOut != null ? #temporals.format(r.clockOut, 'HH:mm') : '—'}"></span>
+                <span th:if="${r.autoClockOut}" class="status status-draft">自動24:00</span>
+                <span th:if="${r.earlyLeave}" class="status status-draft">早退</span>
+              </td>
+              <td>
+                <a th:if="${r.hasClockInLocation()}"
+                   th:href="|https://www.google.com/maps?q=${r.clockInLat},${r.clockInLng}|"
+                   target="_blank" rel="noopener" class="nav-link map-link">地図</a>
+                <span th:unless="${r.hasClockInLocation()}">—</span>
+              </td>
+              <td>
+                <a th:if="${r.hasClockOutLocation()}"
+                   th:href="|https://www.google.com/maps?q=${r.clockOutLat},${r.clockOutLng}|"
+                   target="_blank" rel="noopener" class="nav-link map-link">地図</a>
+                <span th:unless="${r.hasClockOutLocation()}">—</span>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(records)}">
+              <td colspan="5" class="empty">今日出勤した人はまだいません。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="hints">
+        <span class="hint">退勤忘れは24:00に自動で退勤になります</span>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

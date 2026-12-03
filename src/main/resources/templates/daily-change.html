@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>シフト変更 — 勤怠システム</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+  <div th:replace="~{fragments :: top-nav('daily')}"></div>
+  <div class="page">
+    <header class="hero hero-compact">
+      <div th:replace="~{fragments :: mascot}"></div>
+      <div class="hero-text">
+        <h1>シフト変更</h1>
+        <p>申請中・承認済みの日を選んで変更しよう</p>
+        <a class="nav-link" th:href="@{/daily(month=${monthValue})}"><span class="arrow">←</span> 日次勤怠へ</a>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="month-switcher">
+        <a class="nav-link" th:href="@{/daily/change(month=${prevMonth})}">← 前月</a>
+        <strong th:text="${yearMonth.year + '年' + yearMonth.monthValue + '月度'}">2026年12月度</strong>
+        <a class="nav-link" th:href="@{/daily/change(month=${nextMonth})}">翌月 →</a>
+      </div>
+
+      <div class="hints" style="margin-bottom: 0.85rem;">
+        <span class="hint">出勤の日は「変更」から<strong>別日へ変更／公休</strong>にできます</span>
+        <span class="hint">公休の日は「出勤にする」で出勤にできます</span>
+        <span class="hint">時間の入力はありません</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="daily-table">
+          <thead>
+            <tr>
+              <th>日付</th>
+              <th>勤務</th>
+              <th>状態</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="row : ${rows}" th:classappend="${row.locked} ? ' is-change-target'">
+              <td th:text="${#temporals.format(row.workDate, 'M/d (E)')}">12/1 (月)</td>
+              <td>
+                <span class="status" th:classappend="${row.publicHoliday} ? ' status-rejected' : ' status-approved'"
+                      th:text="${row.workLabel}">出勤</span>
+              </td>
+              <td>
+                <span class="status" th:classappend="${row.statusCss}" th:text="${row.statusLabel}">申請中</span>
+              </td>
+              <td>
+                <a th:if="${row.lockedWork}" class="btn btn-primary btn-sm"
+                   th:href="@{/daily/change/{date}(date=${row.workDate})}">変更</a>
+                <form th:if="${row.shiftChangeTarget}" class="inline-form"
+                      th:action="@{/daily/change/{date}/to-work(date=${row.workDate})}" method="post">
+                  <button class="btn btn-primary btn-sm" type="submit">出勤にする</button>
+                </form>
+                <span th:unless="${row.locked}" class="change-none">—</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

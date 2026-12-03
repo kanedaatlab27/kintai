@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>シフト変更 — 勤怠システム</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+  <div th:replace="~{fragments :: top-nav('daily')}"></div>
+  <div class="page">
+    <header class="hero hero-compact">
+      <div th:replace="~{fragments :: mascot}"></div>
+      <div class="hero-text">
+        <h1>シフト変更</h1>
+        <p>
+          <span th:text="${#temporals.format(app.workDate, 'yyyy年M月d日 (E)')}">2026年12月1日</span>
+          の出勤を変更します（状態: <strong th:text="${app.status.label}">申請中</strong>）
+        </p>
+        <a class="nav-link" th:href="@{/daily/change(month=${monthValue})}"><span class="arrow">←</span> シフト変更一覧へ</a>
+      </div>
+    </header>
+
+    <section class="panel">
+      <h2><span class="badge">✦</span> 公休にする</h2>
+      <p class="hints" style="margin-bottom: 0.85rem;">
+        <span class="hint">この日を公休に変えます（状態はそのまま）</span>
+      </p>
+      <form th:action="@{/daily/change/{date}/to-holiday(date=${app.workDate})}" method="post">
+        <button class="btn btn-out" type="submit">公休にする</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2><span class="badge">✦</span> 別日に変更する</h2>
+      <div class="hints" style="margin-bottom: 0.85rem;">
+        <span class="hint">変更先は<strong>申請中・承認済み以外</strong>の日だけ選べます</span>
+        <span class="hint">選んだ日が出勤になり、元の日は公休になります</span>
+      </div>
+
+      <form th:action="@{/daily/change/{date}/move(date=${app.workDate})}" method="post">
+        <div class="table-wrap">
+          <table class="daily-table">
+            <thead>
+              <tr>
+                <th>選択</th>
+                <th>日付</th>
+                <th>勤務</th>
+                <th>状態</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="row : ${candidates}">
+                <td>
+                  <input type="radio" name="targetDate" th:value="${row.workDate}" class="change-check" required>
+                </td>
+                <td th:text="${#temporals.format(row.workDate, 'M/d (E)')}">12/2 (火)</td>
+                <td>
+                  <span th:if="${row.persisted}" class="status" th:classappend="${row.publicHoliday} ? ' status-rejected' : ' status-approved'"
+                        th:text="${row.workLabel}">出勤</span>
+                  <span th:unless="${row.persisted}" class="change-none">—</span>
+                </td>
+                <td>
+                  <span class="status" th:classappend="${row.statusCss}" th:text="${row.statusLabel}">未申請</span>
+                </td>
+              </tr>
+              <tr th:if="${#lists.isEmpty(candidates)}">
+                <td colspan="4" class="empty">変更できる日がありません。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="actions" style="margin-top: 0.85rem;">
+          <button class="btn btn-primary" type="submit" th:disabled="${#lists.isEmpty(candidates)}">選択した日に変更する</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+</html>

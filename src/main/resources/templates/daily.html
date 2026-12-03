@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>日次勤怠 — 勤怠システム</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+  <div th:replace="~{fragments :: top-nav('daily')}"></div>
+  <div class="page">
+    <header class="hero hero-compact">
+      <div th:replace="~{fragments :: mascot}"></div>
+      <div class="hero-text">
+        <h1>日次勤怠</h1>
+        <p>1日ずつ申請しよう</p>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="month-switcher">
+        <a class="nav-link" th:href="@{/daily(month=${prevMonth})}">← 前月</a>
+        <strong th:text="${yearMonth.year + '年' + yearMonth.monthValue + '月度'}">2026年12月度</strong>
+        <a class="nav-link" th:href="@{/daily(month=${nextMonth})}">翌月 →</a>
+      </div>
+
+      <p th:if="${param.changed}" class="flash">シフトを変更しました</p>
+      <div class="hints" style="margin-bottom: 0.85rem;">
+        <span class="hint">申請中・承認済みの日は「シフト変更」から別日へ変更／公休にできます</span>
+        <a class="btn btn-primary btn-sm" th:href="@{/daily/change(month=${monthValue})}">シフト変更</a>
+      </div>
+
+      <div class="table-wrap">
+        <table class="daily-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th>日付</th>
+              <th>状態</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="row : ${rows}" th:classappend="${row.locked} ? ' is-submitted'">
+              <td>
+                <a class="edit-link" th:if="${row.editable}"
+                   th:href="@{/daily/{date}/edit(date=${row.workDate})}" title="編集">✎</a>
+                <span th:if="${row.locked}" class="edit-locked">✓</span>
+              </td>
+              <td th:text="${#temporals.format(row.workDate, 'M/d (E)')}">12/1 (月)</td>
+              <td>
+                <span class="status" th:classappend="${row.statusCss}" th:text="${row.statusLabel}">未申請</span>
+              </td>
+              <td>
+                <form th:if="${row.editable}" th:action="@{/daily/{date}/submit(date=${row.workDate})}" method="post">
+                  <button class="btn btn-primary btn-sm" type="submit">申請</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

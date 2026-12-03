@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>初期設定 — 勤怠システム</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+  <div class="page page-stamp">
+    <header class="hero hero-compact">
+      <div th:replace="~{fragments :: mascot}"></div>
+      <div class="hero-text">
+        <h1>初期設定</h1>
+        <p>ユーザーIDとパスワードを決めよう</p>
+      </div>
+    </header>
+
+    <section class="panel" th:if="${invalid}">
+      <p class="flash flash-error">招待URLが無効か、期限切れです。管理者に再送を依頼してください。</p>
+      <p><a class="nav-link" th:href="@{/login}">ログイン画面へ <span class="arrow">→</span></a></p>
+    </section>
+
+    <section class="panel" th:unless="${invalid}">
+      <h2><span class="badge">✦</span> アカウント作成</h2>
+      <p th:if="${error}" class="flash flash-error" th:text="${error}"></p>
+      <p class="hints" style="margin-bottom: 0.85rem;">
+        <span class="hint">招待先: <strong th:text="${email}">mail@example.com</strong></span>
+      </p>
+
+      <form class="shift-form" th:action="@{/initial-setup}" method="post">
+        <input type="hidden" name="token" th:value="${token}">
+        <div class="field">
+          <label for="loginId">ユーザーID</label>
+          <input id="loginId" type="text" name="loginId" th:value="${loginId}" required minlength="3" autocomplete="username" placeholder="例: tanaka">
+        </div>
+        <div class="field">
+          <label for="displayName">名前</label>
+          <input id="displayName" type="text" name="displayName" th:value="${displayName}" required autocomplete="name" placeholder="例: 田中一郎">
+        </div>
+        <div class="field">
+          <label for="password">パスワード</label>
+          <input id="password" type="password" name="password" required minlength="6" autocomplete="new-password">
+        </div>
+        <div class="field">
+          <label for="confirmPassword">パスワード確認</label>
+          <input id="confirmPassword" type="password" name="confirmPassword" required minlength="6" autocomplete="new-password">
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit">設定を完了する</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</body>
+</html>

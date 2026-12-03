@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>日次編集 — 勤怠システム</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+  <div th:replace="~{fragments :: top-nav('daily')}"></div>
+  <div class="page">
+    <header class="hero hero-compact">
+      <div th:replace="~{fragments :: mascot}"></div>
+      <div class="hero-text">
+        <h1>勤務区分の編集</h1>
+        <p th:text="${#temporals.format(app.workDate, 'yyyy年M月d日')}">2026年12月1日</p>
+        <a class="nav-link" th:href="@{/daily(month=${#temporals.format(app.workDate, 'yyyy-MM')})}">← 日次勤怠へ</a>
+      </div>
+    </header>
+
+    <section class="panel">
+      <form class="shift-form" th:action="@{/daily/{date}/save(date=${app.workDate})}" method="post">
+        <div class="field field-span">
+          <label for="workType">勤務区分</label>
+          <select id="workType" name="workType" required>
+            <option th:each="wt : ${workTypes}"
+                    th:value="${wt}"
+                    th:text="${wt.label}"
+                    th:selected="${wt == app.workType}"></option>
+          </select>
+        </div>
+        <div class="time-range">
+          <div class="field">
+            <label for="startTime">開始</label>
+            <input id="startTime" type="time" name="startTime"
+                   th:value="${app.startTime != null ? #temporals.format(app.startTime, 'HH:mm') : '09:00'}">
+          </div>
+          <span class="tilde">〜</span>
+          <div class="field">
+            <label for="endTime">終了</label>
+            <input id="endTime" type="time" name="endTime"
+                   th:value="${app.endTime != null ? #temporals.format(app.endTime, 'HH:mm') : '18:00'}">
+          </div>
+        </div>
+        <div class="actions btn-row">
+          <button class="btn btn-primary" type="submit">登録（下書き）</button>
+          <button class="btn btn-in" type="submit"
+                  th:formaction="@{/daily/{date}/submit(date=${app.workDate})}">申請する</button>
+        </div>
+      </form>
+
+      <div class="hints">
+        <span class="hint">公休にするときは勤務区分で <strong>公休</strong> を選んでから申請</span>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

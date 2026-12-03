@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>管理者 — 勤怠記録</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+  <div th:replace="~{fragments :: top-nav('admin')}"></div>
+  <div class="page">
+    <header class="hero">
+      <div th:replace="~{fragments :: mascot}"></div>
+      <div class="hero-text">
+        <h1>管理者ページ</h1>
+        <p>打刻・申請の確認と承認</p>
+        <a class="nav-link" th:href="@{/admin/attendance}">勤怠一覧 <span class="arrow">→</span></a>
+        <a class="nav-link" th:href="@{/admin/reports}">月次レポート <span class="arrow">→</span></a>
+        <a class="nav-link" th:href="@{/shifts}">シフト管理へ <span class="arrow">→</span></a>
+      </div>
+    </header>
+
+    <p th:if="${pendingCount > 0}" class="flash flash-notice" id="pending-flash">
+      承認待ちが <strong id="pending-count" th:text="${pendingCount}">0</strong> 件あります
+    </p>
+    <p th:if="${pendingCount == 0}" class="flash">承認待ちはありません。お疲れさまです</p>
+
+    <section class="panel">
+      <h2><span class="badge">✉</span> 稼働者招待</h2>
+      <p th:if="${inviteMessage}" class="flash" th:text="${inviteMessage}"></p>
+      <p th:if="${inviteError}" class="flash flash-error" th:text="${inviteError}"></p>
+      <p th:if="${inviteUrl}" class="invite-url">
+        初期設定URL: <a th:href="${inviteUrl}" th:text="${inviteUrl}" target="_blank" rel="noopener"></a>
+      </p>
+      <form class="shift-form" th:action="@{/admin/invites}" method="post">
+        <div class="field">
+          <label for="inviteEmail">メールアドレス</label>
+          <input id="inviteEmail" type="email" name="email" required placeholder="例: tanaka@example.com" autocomplete="email">
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit">メールを送る</button>
+        </div>
+      </form>
+      <div class="hints">
+        <span class="hint">URLの有効期限は72時間です</span>
+        <span class="hint">SMTP未設定時は上のURLを直接共有してください</span>
+      </div>
+
+      <div class="table-wrap" th:if="${!#lists.isEmpty(invites)}" style="margin-top: 0.85rem;">
+        <table>
+          <thead>
+            <tr><th>メール</th><th>状態</th><th>期限</th></tr>
+          </thead>
+          <tbody>
+            <tr th:each="inv : ${invites}">
+              <td th:text="${inv.email}"></td>
+              <td>
+                <span class="status status-approved" th:if="${inv.used}">設定済み</span>
+                <span class="status status-submitted" th:if="${!inv.used && inv.usable}">招待中</span>
+                <span class="status status-rejected" th:if="${!inv.used && !inv.usable}">期限切れ</span>
+              </td>
+              <td th:text="${#temporals.format(inv.expiresAt, 'yyyy-MM-dd HH:mm')}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2><span class="badge">◎</span> 日次申請（承認待ち）</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>稼働者名</th><th>日付</th><th>勤務区分</th><th>時間</th><th></th></tr>
+          </thead>
+          <tbody id="applications-body">
+            <tr th:each="a : ${applications}" class="application-row">
+              <td><span class="pill" th:text="${a.user.displayName}"></span></td>
+              <td th:text="${a.workDate}"></td>
+              <td th:text="${a.workType.label}"></td>
+              <td>
+                <span th:if="${a.workType.name() != 'PUBLIC_HOLIDAY'}">
+                  <span th:text="${a.startTime != null ? #temporals.format(a.startTime, 'HH:mm') : '—'}"></span>
+                  〜
+                  <span th:text="${a.endTime != null ? #temporals.format(a.endTime, 'HH:mm') : '—'}"></span>
+                </span>
+                <span th:if="${a.workType.name() == 'PUBLIC_HOLIDAY'}">—</span>
+              </td>
+              <td class="action-cells">
+                <form th:action="@{/admin/daily/{id}/approve(id=${a.id})}" method="post" class="inline-form approve-form">
+                  <button class="btn btn-in btn-sm" type="submit">承認</button>
+                </form>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(applications)}" id="applications-empty">
+              <td colspan="5" class="empty">承認待ちの日次申請はありません。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script th:src="@{/js/admin-approve.js}"></script>
+</body>
+</html>
