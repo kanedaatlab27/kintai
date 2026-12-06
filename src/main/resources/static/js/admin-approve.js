@@ -1,20 +1,42 @@
 (function () {
   var forms = document.querySelectorAll(".approve-form");
+  var selectedUserId = (function () {
+    var params = new URLSearchParams(window.location.search);
+    return params.get("userId");
+  })();
 
   function decrementPending() {
     var countEl = document.getElementById("pending-count");
     var badgeEl = document.getElementById("pending-badge");
     var flashEl = document.getElementById("pending-flash");
     var current = countEl ? parseInt(countEl.textContent, 10) : NaN;
+    if (!isNaN(current)) {
+      var next = Math.max(0, current - 1);
+      if (countEl) countEl.textContent = next;
+      if (badgeEl) {
+        badgeEl.textContent = next;
+        if (next === 0) badgeEl.style.display = "none";
+      }
+      if (flashEl && next === 0) {
+        flashEl.style.display = "none";
+      }
+    }
+    decrementWorkerChip();
+  }
+
+  function decrementWorkerChip() {
+    if (!selectedUserId) return;
+    var chip = document.querySelector('.worker-chip[data-user-id="' + selectedUserId + '"]');
+    if (!chip) return;
+    var countEl = chip.querySelector(".worker-chip-count");
+    if (!countEl) return;
+    var current = parseInt(countEl.textContent, 10);
     if (isNaN(current)) return;
     var next = Math.max(0, current - 1);
-    if (countEl) countEl.textContent = next;
-    if (badgeEl) {
-      badgeEl.textContent = next;
-      if (next === 0) badgeEl.style.display = "none";
-    }
-    if (flashEl && next === 0) {
-      flashEl.style.display = "none";
+    if (next === 0) {
+      countEl.remove();
+    } else {
+      countEl.textContent = next;
     }
   }
 
@@ -26,9 +48,11 @@
     var tr = document.createElement("tr");
     tr.id = "applications-empty";
     var td = document.createElement("td");
-    td.colSpan = 5;
+    td.colSpan = selectedUserId ? 3 : 4;
     td.className = "empty";
-    td.textContent = "承認待ちの日次申請はありません。";
+    td.textContent = selectedUserId
+      ? "この稼働者の承認待ちはありません。"
+      : "承認待ちの日次申請はありません。";
     tr.appendChild(td);
     body.appendChild(tr);
   }

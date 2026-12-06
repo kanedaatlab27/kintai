@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -44,9 +45,31 @@ public class AdminController {
     }
 
     @GetMapping
-    public String admin(Model model) {
-        model.addAttribute("applications",
-                dailyRepo.findByStatusOrderByWorkDateDesc(ApplicationStatus.SUBMITTED));
+    public String admin(@RequestParam(required = false) Long userId, Model model) {
+        List<User> workers = userRepo.findByRoleOrderByDisplayNameAsc(Role.WORKER);
+        List<WorkerPending> workerPendings = workers.stream()
+                .map(u -> new WorkerPending(u, dailyRepo.countByStatusAndUserId(ApplicationStatus.SUBMITTED, u.getId())))
+                .toList();
+
+        User selectedWorker = null;
+        List<DailyApplication> applications;
+        if (userId != null) {
+            selectedWorker = workers.stream()
+                    .filter(u -> u.getId().equals(userId))
+                    .findFirst()
+                    .orElse(null);
+            applications = selectedWorker != null
+                    ? dailyRepo.findByStatusAndUserIdOrderByWorkDateDesc(ApplicationStatus.SUBMITTED, userId)
+                    : List.of();
+        } else {
+            applications = dailyRepo.findByStatusOrderByWorkDateDesc(ApplicationStatus.SUBMITTED);
+        }
+
+        model.addAttribute("workers", workers);
+        model.addAttribute("workerPendings", workerPendings);
+        model.addAttribute("selectedUserId", selectedWorker != null ? selectedWorker.getId() : null);
+        model.addAttribute("selectedWorker", selectedWorker);
+        model.addAttribute("applications", applications);
         model.addAttribute("invites", inviteRepo.findAllByOrderByCreatedAtDesc());
         model.addAttribute("inviteBaseUrl", inviteBaseUrl());
         return "admin";
@@ -84,7 +107,7 @@ public class AdminController {
         return "redirect:/admin";
     }
 
-    /** 管理者用 勤怠一覧（別枠）: 今日出勤した人だけ + 9:45未出勤アラート */
+    /** 管理者用 勤怠一覧: 今日出勤した人 + シフト予定に基づく9:45未出勤アラート */
     @GetMapping("/attendance")
     public String attendanceList(Model model) {
         ZoneId tokyo = ZoneId.of("Asia/Tokyo");
@@ -98,9 +121,18 @@ public class AdminController {
                 .map(a -> a.getUser().getId())
                 .collect(Collectors.toSet());
 
+        // シフト表（申請中・承認済みの出勤）にいる人だけをアラート対象にする
+        List<User> scheduledToday = dailyRepo.findScheduledOn(
+                        today,
+                        EnumSet.of(ApplicationStatus.SUBMITTED, ApplicationStatus.APPROVED),
+                        WorkType.SHIFT_9H)
+                .stream()
+                .map(DailyApplication::getUser)
+                .toList();
+
         boolean alertActive = !LocalTime.now(tokyo).isBefore(LocalTime.of(9, 45));
         List<User> missingWorkers = alertActive
-                ? userRepo.findByRoleOrderByDisplayNameAsc(Role.WORKER).stream()
+                ? scheduledToday.stream()
                         .filter(u -> !clockedUserIds.contains(u.getId()))
                         .toList()
                 : List.of();
@@ -109,6 +141,7 @@ public class AdminController {
         model.addAttribute("records", records);
         model.addAttribute("missingWorkers", missingWorkers);
         model.addAttribute("alertActive", alertActive);
+        model.addAttribute("scheduledCount", scheduledToday.size());
         return "attendance-list";
     }
 
@@ -123,8 +156,12 @@ public class AdminController {
     }
 
     @PostMapping("/daily/{id}/approve")
-    public String approveDaily(@PathVariable Long id) {
+    public String approveDaily(@PathVariable Long id,
+                               @RequestParam(required = false) Long userId) {
         doApprove(id);
+        if (userId != null) {
+            return "redirect:/admin?userId=" + userId;
+        }
         return "redirect:/admin";
     }
 

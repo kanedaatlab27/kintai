@@ -13,7 +13,7 @@
       <div th:replace="~{fragments :: mascot}"></div>
       <div class="hero-text">
         <h1>月次レポート</h1>
-        <p>稼働者ごとの出勤日数と労働時間</p>
+        <p>稼働者ごとの出勤日数</p>
         <a class="nav-link" th:href="@{/admin}"><span class="arrow">←</span> 管理へ戻る</a>
       </div>
     </header>
@@ -28,22 +28,21 @@
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>稼働者名</th><th>出勤日数</th><th>合計労働時間</th></tr>
+            <tr><th>稼働者名</th><th>出勤日数</th></tr>
           </thead>
           <tbody>
             <tr th:each="row : ${rows}">
               <td><span class="pill" th:text="${row.displayName}"></span></td>
               <td th:text="${row.workDays + '日'}"></td>
-              <td th:text="${row.totalHoursLabel}"></td>
             </tr>
             <tr th:if="${#lists.isEmpty(rows)}">
-              <td colspan="3" class="empty">この月の退勤済み打刻はまだありません。</td>
+              <td colspan="2" class="empty">この月の退勤済み打刻はまだありません。</td>
             </tr>
           </tbody>
         </table>
       </div>
       <div class="hints">
-        <span class="hint">退勤済みの打刻だけを集計します</span>
+        <span class="hint">退勤済みの打刻を集計します（24:00自動退勤も含みます）</span>
       </div>
     </section>
   </div>

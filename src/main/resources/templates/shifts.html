@@ -3,96 +3,87 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>シフト</title>
+  <title>シフト管理 — 勤怠システム</title>
   <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
-  <div th:replace="~{fragments :: top-nav('admin')}"></div>
+  <div th:replace="~{fragments :: top-nav('shifts')}"></div>
   <div class="page">
-    <header class="hero">
-      <div class="mascot" aria-hidden="true">
-        <span class="mascot-ear left"></span>
-        <span class="mascot-ear right"></span>
-        <div class="mascot-face">
-          <span class="mascot-cheek left"></span>
-          <span class="mascot-cheek right"></span>
-          <span class="mascot-smile"></span>
-          <div class="mascot-hands">
-            <span class="hour"></span>
-            <span class="minute"></span>
-          </div>
-        </div>
-      </div>
+    <header class="hero hero-compact">
+      <div th:replace="~{fragments :: mascot}"></div>
       <div class="hero-text">
-        <h1>シフト登録</h1>
-        <p>いつ・だれが・何時から何時まで、をかんたん登録</p>
+        <h1>シフト管理</h1>
+        <p>日にちをタップすると出勤予定者が見えます</p>
         <a class="nav-link" th:href="@{/admin}"><span class="arrow">←</span> 管理者ページへ</a>
-        <a class="nav-link" th:href="@{/}">打刻画面へ</a>
+        <a class="nav-link" th:href="@{/admin/attendance}">勤怠一覧へ</a>
       </div>
     </header>
 
     <section class="panel">
-      <h2><span class="badge">＋</span> 新しいシフト</h2>
-      <form class="shift-form" method="post" th:action="@{/shifts}">
-        <div class="field">
-          <label for="employeeCode">稼働者名</label>
-          <input id="employeeCode" type="text" name="employeeCode" placeholder="例: 山田太郎" required>
+      <div class="month-switcher">
+        <a class="nav-link" th:href="@{/shifts(month=${prevMonth})}">← 前月</a>
+        <strong th:text="${yearMonth.year + '年' + yearMonth.monthValue + '月'}">2026年12月</strong>
+        <a class="nav-link" th:href="@{/shifts(month=${nextMonth})}">翌月 →</a>
+      </div>
+
+      <div class="hints" style="margin-bottom: 0.85rem;">
+        <span class="hint">申請中・承認済みの<strong>出勤</strong>がカレンダーに反映されます</span>
+        <span class="hint">数字は出勤予定の人数です</span>
+      </div>
+
+      <div class="shift-calendar" role="grid" aria-label="シフトカレンダー">
+        <div class="cal-weekdays" role="row">
+          <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
         </div>
-        <div class="field">
-          <label for="shiftDate">日付</label>
-          <input id="shiftDate" type="date" name="shiftDate" required>
+        <div class="cal-days" role="rowgroup">
+          <th:block th:each="day : ${days}">
+            <a th:if="${day.inMonth}"
+               class="cal-day"
+               th:classappend="${(day.today ? ' is-today' : '') + (day.selected ? ' is-selected' : '') + (day.hasSchedule ? ' has-schedule' : '')}"
+               th:href="@{/shifts(month=${monthValue}, date=${day.date})}"
+               th:attr="aria-label=${#temporals.format(day.date, 'M月d日') + ' 出勤予定 ' + day.scheduledCount + '人'}">
+              <span class="cal-date" th:text="${day.date.dayOfMonth}">1</span>
+              <span class="cal-count" th:if="${day.hasSchedule}" th:text="${day.scheduledCount}">2</span>
+              <span class="cal-count cal-count-empty" th:unless="${day.hasSchedule}">—</span>
+            </a>
+            <span th:unless="${day.inMonth}" class="cal-day is-outside" aria-hidden="true">
+              <span class="cal-date" th:text="${day.date.dayOfMonth}">1</span>
+            </span>
+          </th:block>
         </div>
-        <div class="time-range">
-          <div class="field">
-            <label for="startTime">開始</label>
-            <input id="startTime" type="time" name="startTime" required>
-          </div>
-          <span class="tilde">〜</span>
-          <div class="field">
-            <label for="endTime">終了</label>
-            <input id="endTime" type="time" name="endTime" required>
-          </div>
-        </div>
-        <div class="actions">
-          <button class="btn btn-primary" type="submit">
-            <span class="btn-icon icon-plus" aria-hidden="true"></span>
-            登録する
-          </button>
-        </div>
-      </form>
-      <div class="hints">
-        <span class="hint">日付と時間をいれて <strong>登録</strong></span>
       </div>
     </section>
 
-    <section class="panel">
-      <h2><span class="badge">≡</span> シフト一覧</h2>
+    <section class="panel" th:if="${selectedDate != null}">
+      <h2>
+        <span class="badge">✦</span>
+        <span th:text="${#temporals.format(selectedDate, 'M月d日 (E)')}">12月1日</span>
+        の出勤予定
+      </h2>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>日付</th><th>稼働者名</th><th>開始</th><th>終了</th><th></th></tr>
+            <tr><th>稼働者名</th><th>状態</th></tr>
           </thead>
           <tbody>
-            <tr th:each="s : ${shifts}">
-              <td th:text="${s.shiftDate}"></td>
-              <td><span class="pill" th:text="${s.employeeCode}"></span></td>
-              <td class="time-in" th:text="${#temporals.format(s.startTime, 'HH:mm')}"></td>
-              <td class="time-out" th:text="${#temporals.format(s.endTime, 'HH:mm')}"></td>
+            <tr th:each="w : ${dayWorkers}">
+              <td><span class="pill" th:text="${w.user.displayName}">名前</span></td>
               <td>
-                <form class="inline-form" method="post" th:action="@{/shifts/{id}/delete(id=${s.id})}">
-                  <button class="btn btn-danger" type="submit">削除</button>
-                </form>
+                <span class="status" th:classappend="${w.status.name() == 'APPROVED' ? ' status-approved' : ' status-submitted'}"
+                      th:text="${w.status.label}">申請中</span>
               </td>
             </tr>
-            <tr th:if="${#lists.isEmpty(shifts)}">
-              <td colspan="5" class="empty">シフトはまだありません。うえのフォームから登録してみよう！</td>
+            <tr th:if="${#lists.isEmpty(dayWorkers)}">
+              <td colspan="2" class="empty">この日の出勤予定はありません。</td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <p class="footer-note">予定どおりに、あたたかく</p>
+    <section class="panel" th:unless="${selectedDate != null}">
+      <p class="empty" style="margin: 0;">日付をタップすると、その日の出勤予定者が表示されます。</p>
+    </section>
   </div>
 </body>
 </html>

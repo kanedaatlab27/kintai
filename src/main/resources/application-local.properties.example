@@ -1,5 +1,17 @@
-# このファイルを application-local.properties にコピーし、
-# A5M2 で使っている接続情報を書いてください。
+# A5M2 と同じ接続情報を設定してください
 spring.datasource.url=jdbc:postgresql://localhost:5432/kintai
 spring.datasource.username=postgres
-spring.datasource.password=ここにA5M2のパスワード
+spring.datasource.password=
+
+# --- 招待メール自動送信（任意） ---
+# 公開URL（メール内リンク用。iPhone等から開くURLに合わせる）
+# app.base-url=https://example.com
+# app.mail.from=your-address@gmail.com
+
+# Gmail の例（Googleアカウントで「アプリパスワード」を発行して使う）
+# spring.mail.host=smtp.gmail.com
+# spring.mail.port=587
+# spring.mail.username=your-address@gmail.com
+# spring.mail.password=xxxx-xxxx-xxxx-xxxx
+# spring.mail.properties.mail.smtp.auth=true
+# spring.mail.properties.mail.smtp.starttls.enable=true

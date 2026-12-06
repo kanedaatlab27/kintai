@@ -13,7 +13,7 @@
       <div th:replace="~{fragments :: mascot}"></div>
       <div class="hero-text">
         <h1>管理者ページ</h1>
-        <p>打刻・申請の確認と承認</p>
+        <p>申請の確認と承認・シフト確認</p>
         <a class="nav-link" th:href="@{/admin/attendance}">勤怠一覧 <span class="arrow">→</span></a>
         <a class="nav-link" th:href="@{/admin/reports}">月次レポート <span class="arrow">→</span></a>
         <a class="nav-link" th:href="@{/shifts}">シフト管理へ <span class="arrow">→</span></a>
@@ -43,8 +43,39 @@
       </form>
       <div class="hints">
         <span class="hint">URLの有効期限は72時間です</span>
-        <span class="hint">SMTP未設定時は上のURLを直接共有してください</span>
+        <span class="hint">SMTP設定済みなら「メールを送る」で自動送信されます</span>
+        <span class="hint">未設定時は下のURLをコピーして手動共有してください</span>
       </div>
+
+      <details class="invite-preview">
+        <summary>送信されるメール定型文（プレビュー）</summary>
+        <pre class="invite-preview-body">【勤怠システム】初期設定のご案内
+
+（宛先メール） 様
+
+勤怠システムへご招待いたします。
+下記のURLより、初回の初期設定をお願いいたします。
+
+────────────────
+■ 初期設定URL
+（ここに初期設定リンクが入ります）
+────────────────
+
+【設定していただく内容】
+・ユーザーID（ログインID）
+・表示名
+・パスワード
+
+【注意事項】
+・URLの有効期限は発行から72時間です
+・期限切れの場合は、管理者へ再招待をご依頼ください
+・このメールに心当たりがない場合は、破棄してください
+
+設定完了後は、ログイン画面からユーザーIDとパスワードでご利用いただけます。
+
+────────────────
+勤怠システム</pre>
+      </details>
 
       <div class="table-wrap" th:if="${!#lists.isEmpty(invites)}" style="margin-top: 0.85rem;">
         <table>
@@ -68,32 +99,56 @@
 
     <section class="panel">
       <h2><span class="badge">◎</span> 日次申請（承認待ち）</h2>
+      <p class="hints" style="margin-bottom: 0.85rem;">
+        <span class="hint">稼働者を選ぶと、その人の申請だけを承認できます</span>
+      </p>
+
+      <div class="worker-picker" role="navigation" aria-label="稼働者選択">
+        <a class="worker-chip"
+           th:classappend="${selectedUserId == null} ? ' is-active'"
+           th:href="@{/admin}">すべて</a>
+        <a th:each="wp : ${workerPendings}"
+           class="worker-chip"
+           th:classappend="${selectedUserId == wp.user.id} ? ' is-active'"
+           th:href="@{/admin(userId=${wp.user.id})}"
+           th:attr="data-user-id=${wp.user.id}">
+          <span th:text="${wp.user.displayName}">名前</span>
+          <span th:if="${wp.pendingCount > 0}" class="worker-chip-count"
+                th:text="${wp.pendingCount}">1</span>
+        </a>
+      </div>
+
+      <p th:if="${selectedWorker != null}" class="flash" style="margin-top: 0.85rem;">
+        <strong th:text="${selectedWorker.displayName}">名前</strong> さんの承認待ち
+      </p>
+
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>稼働者名</th><th>日付</th><th>勤務区分</th><th>時間</th><th></th></tr>
+            <tr>
+              <th th:if="${selectedUserId == null}">稼働者名</th>
+              <th>日付</th>
+              <th>勤務区分</th>
+              <th></th>
+            </tr>
           </thead>
           <tbody id="applications-body">
             <tr th:each="a : ${applications}" class="application-row">
-              <td><span class="pill" th:text="${a.user.displayName}"></span></td>
-              <td th:text="${a.workDate}"></td>
+              <td th:if="${selectedUserId == null}"><span class="pill" th:text="${a.user.displayName}"></span></td>
+              <td th:text="${#temporals.format(a.workDate, 'M/d (E)')}">12/1 (月)</td>
               <td th:text="${a.workType.label}"></td>
-              <td>
-                <span th:if="${a.workType.name() != 'PUBLIC_HOLIDAY'}">
-                  <span th:text="${a.startTime != null ? #temporals.format(a.startTime, 'HH:mm') : '—'}"></span>
-                  〜
-                  <span th:text="${a.endTime != null ? #temporals.format(a.endTime, 'HH:mm') : '—'}"></span>
-                </span>
-                <span th:if="${a.workType.name() == 'PUBLIC_HOLIDAY'}">—</span>
-              </td>
               <td class="action-cells">
                 <form th:action="@{/admin/daily/{id}/approve(id=${a.id})}" method="post" class="inline-form approve-form">
+                  <input th:if="${selectedUserId != null}" type="hidden" name="userId" th:value="${selectedUserId}">
                   <button class="btn btn-in btn-sm" type="submit">承認</button>
                 </form>
               </td>
             </tr>
             <tr th:if="${#lists.isEmpty(applications)}" id="applications-empty">
-              <td colspan="5" class="empty">承認待ちの日次申請はありません。</td>
+              <td th:attr="colspan=${selectedUserId == null ? 4 : 3}" class="empty"
+                  th:text="${selectedWorker != null ? selectedWorker.displayName + ' さんの承認待ちはありません。' : '承認待ちの日次申請はありません。'}">
+                承認待ちの日次申請はありません。
+              </td>
             </tr>
           </tbody>
         </table>

@@ -19,13 +19,19 @@
     </header>
 
     <section class="panel attendance-alert" th:if="${alertActive && !#lists.isEmpty(missingWorkers)}">
-      <h2><span class="badge badge-alert">！</span> 9:45を過ぎても未出勤です</h2>
+      <h2><span class="badge badge-alert">！</span> シフト予定なのに9:45を過ぎても未出勤です</h2>
       <ul class="alert-list">
         <li th:each="u : ${missingWorkers}">
           <span class="pill pill-alert" th:text="${u.displayName}">名前</span>
           <span>さんが出勤できていません</span>
         </li>
       </ul>
+      <div class="hints">
+        <span class="hint">シフト管理の出勤予定（申請中・承認済み）に基づきます</span>
+      </div>
+    </section>
+    <section class="panel" th:if="${alertActive && #lists.isEmpty(missingWorkers) && scheduledCount > 0}">
+      <p class="flash" style="margin: 0;">今日のシフト予定者は全員出勤済みです。</p>
     </section>
 
     <section class="panel">

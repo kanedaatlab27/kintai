@@ -29,19 +29,42 @@ public class InviteMailService {
                 message.setFrom(from);
             }
             message.setTo(email);
-            message.setSubject("勤怠システム 初期設定のご案内");
-            message.setText("""
-                    勤怠システムへの招待です。
-                    下記URLから初期設定（ユーザーID・名前・パスワードの登録）を行ってください。
-
-                    %s
-
-                    ※ URLの有効期限は72時間です。
-                    """.formatted(inviteUrl));
+            message.setSubject("【勤怠システム】初期設定のご案内");
+            message.setText(buildInviteBody(email, inviteUrl));
             sender.send(message);
             return true;
         } catch (Exception e) {
             return false;
         }
+    }
+
+    /** 招待メールの定型文 */
+    public static String buildInviteBody(String email, String inviteUrl) {
+        return """
+                %s 様
+
+                勤怠システムへご招待いたします。
+                下記のURLより、初回の初期設定をお願いいたします。
+
+                ────────────────
+                ■ 初期設定URL
+                %s
+                ────────────────
+
+                【設定していただく内容】
+                ・ユーザーID（ログインID）
+                ・表示名
+                ・パスワード
+
+                【注意事項】
+                ・URLの有効期限は発行から72時間です
+                ・期限切れの場合は、管理者へ再招待をご依頼ください
+                ・このメールに心当たりがない場合は、破棄してください
+
+                設定完了後は、ログイン画面からユーザーIDとパスワードでご利用いただけます。
+
+                ────────────────
+                勤怠システム
+                """.formatted(email, inviteUrl);
     }
 }

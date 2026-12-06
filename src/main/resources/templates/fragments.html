@@ -5,11 +5,12 @@
     <a th:unless="${isAdmin}" th:href="@{/}" th:classappend="${active == 'punch'} ? ' is-active'">打刻</a>
     <a th:unless="${isAdmin}" th:href="@{/daily}" th:classappend="${active == 'daily'} ? ' is-active'">日次</a>
     <a th:if="${isAdmin}" th:href="@{/admin/attendance}" th:classappend="${active == 'attendance'} ? ' is-active'">勤怠一覧</a>
-    <a th:href="@{/settings/password}" th:classappend="${active == 'settings'} ? ' is-active'">設定</a>
+    <a th:if="${isAdmin}" th:href="@{/shifts}" th:classappend="${active == 'shifts'} ? ' is-active'">シフト</a>
     <a th:if="${isAdmin}" th:href="@{/admin}" th:classappend="${active == 'admin'} ? ' is-active'">
       管理
       <span th:if="${pendingCount > 0}" class="nav-badge" id="pending-badge" th:text="${pendingCount}">1</span>
     </a>
+    <a th:href="@{/settings/password}" th:classappend="${active == 'settings'} ? ' is-active'">設定</a>
     <form th:action="@{/logout}" method="post" class="nav-logout">
       <button type="submit">出る</button>
     </form>

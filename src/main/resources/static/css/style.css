@@ -744,6 +744,30 @@ select {
   font-size: 0.88rem;
 }
 
+.invite-preview {
+  margin-top: 0.85rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.85rem;
+}
+
+.invite-preview summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+}
+
+.invite-preview-body {
+  margin: 0.65rem 0 0;
+  white-space: pre-wrap;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
 .attendance-alert {
   background: #fff0ed;
   border: 2px solid rgba(224, 90, 74, 0.55);
@@ -937,6 +961,167 @@ tr.is-submitted {
   color: var(--out-deep);
 }
 
+/* ===== Admin worker picker ===== */
+.worker-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.35rem;
+}
+
+.worker-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  text-decoration: none;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.88rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.worker-chip:hover {
+  background: #fff8f3;
+  transform: translateY(-1px);
+}
+
+.worker-chip.is-active {
+  background: var(--sky);
+  border-color: var(--accent);
+  color: #2a6f8a;
+}
+
+.worker-chip-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.2rem;
+  height: 1.2rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--out);
+  color: #fff;
+  font-size: 0.72rem;
+  line-height: 1;
+}
+
+.worker-chip.is-active .worker-chip-count {
+  background: var(--accent);
+}
+
+/* ===== Shift calendar ===== */
+.shift-calendar {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.cal-weekdays,
+.cal-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.cal-weekdays {
+  background: linear-gradient(180deg, #f3fafc, #e8f5f8);
+  border-bottom: 1px solid var(--line);
+}
+
+.cal-weekdays span {
+  text-align: center;
+  padding: 0.55rem 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.cal-weekdays span:first-child {
+  color: var(--out-deep);
+}
+
+.cal-weekdays span:last-child {
+  color: #3d8fb0;
+}
+
+.cal-day {
+  min-height: 4.2rem;
+  padding: 0.45rem 0.3rem 0.35rem;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  background: #fff;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.cal-day:nth-child(7n) {
+  border-right: none;
+}
+
+.cal-day:hover {
+  background: #fff8f3;
+  transform: translateY(-1px);
+}
+
+.cal-day.is-outside {
+  background: #f7f7f7;
+  color: #b0b8bf;
+  pointer-events: none;
+}
+
+.cal-day.is-today .cal-date {
+  background: var(--sky);
+  border-radius: 999px;
+  width: 1.7rem;
+  height: 1.7rem;
+  display: inline-grid;
+  place-items: center;
+  font-weight: 700;
+}
+
+.cal-day.is-selected {
+  background: rgba(94, 179, 212, 0.18);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.cal-day.has-schedule {
+  background: rgba(200, 240, 216, 0.45);
+}
+
+.cal-day.has-schedule.is-selected {
+  background: rgba(94, 179, 212, 0.22);
+}
+
+.cal-date {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+
+.cal-count {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--in-deep);
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 999px;
+  padding: 0.1rem 0.45rem;
+}
+
+.cal-count-empty {
+  color: #b0b8bf;
+  background: transparent;
+  font-weight: 500;
+}
+
 /* ===== Responsive ===== */
 @media (max-width: 520px) {
   .hero {
@@ -961,5 +1146,19 @@ tr.is-submitted {
   .btn-form {
     flex: 1 1 auto;
     width: 100%;
+  }
+
+  .cal-day {
+    min-height: 3.6rem;
+    padding: 0.35rem 0.15rem;
+  }
+
+  .cal-date {
+    font-size: 0.85rem;
+  }
+
+  .cal-count {
+    font-size: 0.7rem;
+    padding: 0.05rem 0.35rem;
   }
 }

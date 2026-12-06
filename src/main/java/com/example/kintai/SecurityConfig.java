@@ -38,6 +38,14 @@ public class SecurityConfig {
             .logout(logout -> logout
                 .logoutSuccessUrl("/login?logout")
                 .permitAll()
+            )
+            // 管理者は打刻・日次へ入れない → 管理画面へ戻す
+            .exceptionHandling(ex -> ex
+                .accessDeniedHandler((request, response, accessDeniedException) -> {
+                    boolean admin = request.getUserPrincipal() != null
+                            && request.isUserInRole("ADMIN");
+                    response.sendRedirect(request.getContextPath() + (admin ? "/admin" : "/login"));
+                })
             );
         return http.build();
     }
