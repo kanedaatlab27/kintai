@@ -13,10 +13,35 @@
       <div th:replace="~{fragments :: mascot}"></div>
       <div class="hero-text">
         <h1>勤怠一覧</h1>
-        <p><span th:text="${#temporals.format(today, 'yyyy年M月d日')}">今日</span> に出勤した人だけ表示</p>
+        <p><span th:text="${#temporals.format(today, 'yyyy年M月d日')}">今日</span> に出勤した人を表示</p>
         <a class="nav-link" th:href="@{/admin}"><span class="arrow">←</span> 管理へ戻る</a>
       </div>
     </header>
+
+    <section class="panel">
+      <h2><span class="badge">◎</span> 担当者</h2>
+      <div class="hints" style="margin-bottom: 0.85rem;">
+        <span class="hint">担当者ごと、または<strong>すべて</strong>で確認できます</span>
+      </div>
+      <div class="worker-picker" role="navigation" aria-label="担当者選択">
+        <a class="worker-chip"
+           th:classappend="${(selectedSupervisor == null ? ' is-active' : '') + (alertAll ? ' has-alert' : '')}"
+           th:href="@{/admin/attendance}">
+          すべて
+          <span th:if="${alertAll}" class="worker-chip-alert" title="未出勤あり">！</span>
+        </a>
+        <a th:each="s : ${supervisors}"
+           class="worker-chip"
+           th:classappend="${(selectedSupervisor == s ? ' is-active' : '') + (#sets.contains(alertSupervisors, s) ? ' has-alert' : '')}"
+           th:href="@{/admin/attendance(supervisor=${s})}">
+          <span th:text="${s.label}">滝</span>
+          <span th:if="${#sets.contains(alertSupervisors, s)}" class="worker-chip-alert" title="未出勤あり">！</span>
+        </a>
+      </div>
+      <p th:if="${selectedSupervisor != null}" class="flash" style="margin-top: 0.85rem; margin-bottom: 0;">
+        <strong th:text="${selectedSupervisor.label}">金田</strong> 担当の勤怠
+      </p>
+    </section>
 
     <section class="panel attendance-alert" th:if="${alertActive && !#lists.isEmpty(missingWorkers)}">
       <h2><span class="badge badge-alert">！</span> シフト予定なのに9:45を過ぎても未出勤です</h2>
@@ -24,6 +49,7 @@
         <li th:each="u : ${missingWorkers}">
           <span class="pill pill-alert" th:text="${u.displayName}">名前</span>
           <span>さんが出勤できていません</span>
+          <span th:if="${u.supervisor != null}" class="hint" th:text="'（' + u.supervisor.label + '）'">（金田）</span>
         </li>
       </ul>
       <div class="hints">
@@ -31,7 +57,12 @@
       </div>
     </section>
     <section class="panel" th:if="${alertActive && #lists.isEmpty(missingWorkers) && scheduledCount > 0}">
-      <p class="flash" style="margin: 0;">今日のシフト予定者は全員出勤済みです。</p>
+      <p class="flash" style="margin: 0;">
+        <span th:if="${selectedSupervisor == null}">今日のシフト予定者は全員出勤済みです。</span>
+        <span th:unless="${selectedSupervisor == null}">
+          <strong th:text="${selectedSupervisor.label}">金田</strong> 担当のシフト予定者は全員出勤済みです。
+        </span>
+      </p>
     </section>
 
     <section class="panel">
@@ -39,11 +70,20 @@
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>稼働者名</th><th>出勤</th><th>退勤</th><th>出勤位置</th><th>退勤位置</th></tr>
+            <tr>
+              <th>稼働者名</th>
+              <th th:if="${selectedSupervisor == null}">担当</th>
+              <th>出勤</th>
+              <th>退勤</th>
+              <th>出勤位置</th>
+              <th>退勤位置</th>
+            </tr>
           </thead>
           <tbody>
             <tr th:each="r : ${records}">
               <td><span class="pill" th:text="${r.user.displayName}"></span></td>
+              <td th:if="${selectedSupervisor == null}"
+                  th:text="${r.user.supervisor != null ? r.user.supervisor.label : '—'}">金田</td>
               <td class="time-in" th:text="${#temporals.format(r.clockIn, 'HH:mm')}"></td>
               <td class="time-out">
                 <span th:text="${r.clockOut != null ? #temporals.format(r.clockOut, 'HH:mm') : '—'}"></span>
@@ -64,7 +104,7 @@
               </td>
             </tr>
             <tr th:if="${#lists.isEmpty(records)}">
-              <td colspan="5" class="empty">今日出勤した人はまだいません。</td>
+              <td th:attr="colspan=${selectedSupervisor == null ? 6 : 5}" class="empty">今日出勤した人はまだいません。</td>
             </tr>
           </tbody>
         </table>

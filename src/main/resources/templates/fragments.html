@@ -4,11 +4,18 @@
   <nav th:fragment="top-nav(active)" class="top-nav">
     <a th:unless="${isAdmin}" th:href="@{/}" th:classappend="${active == 'punch'} ? ' is-active'">打刻</a>
     <a th:unless="${isAdmin}" th:href="@{/daily}" th:classappend="${active == 'daily'} ? ' is-active'">日次</a>
-    <a th:if="${isAdmin}" th:href="@{/admin/attendance}" th:classappend="${active == 'attendance'} ? ' is-active'">勤怠一覧</a>
+    <a th:if="${isAdmin}" th:href="@{/admin/attendance}"
+       th:classappend="${(active == 'attendance' ? ' is-active' : '') + (missingAttendanceCount > 0 ? ' has-nav-alert' : '')}">
+      勤怠一覧
+      <span th:if="${missingAttendanceCount > 0}" class="nav-badge nav-badge-alert"
+            th:text="${missingAttendanceCount}" title="未出勤あり">1</span>
+    </a>
     <a th:if="${isAdmin}" th:href="@{/shifts}" th:classappend="${active == 'shifts'} ? ' is-active'">シフト</a>
-    <a th:if="${isAdmin}" th:href="@{/admin}" th:classappend="${active == 'admin'} ? ' is-active'">
+    <a th:if="${isAdmin}" th:href="@{/admin}"
+       th:classappend="${(active == 'admin' ? ' is-active' : '') + (pendingCount > 0 ? ' has-nav-alert' : '')}">
       管理
-      <span th:if="${pendingCount > 0}" class="nav-badge" id="pending-badge" th:text="${pendingCount}">1</span>
+      <span th:if="${pendingCount > 0}" class="nav-badge nav-badge-alert" id="pending-badge"
+            th:text="${pendingCount}" title="日次申請の承認待ち">1</span>
     </a>
     <a th:href="@{/settings/password}" th:classappend="${active == 'settings'} ? ' is-active'">設定</a>
     <form th:action="@{/logout}" method="post" class="nav-logout">

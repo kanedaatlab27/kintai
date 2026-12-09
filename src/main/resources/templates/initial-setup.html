@@ -12,7 +12,7 @@
       <div th:replace="~{fragments :: mascot}"></div>
       <div class="hero-text">
         <h1>初期設定</h1>
-        <p>ユーザーIDとパスワードを決めよう</p>
+        <p>ユーザーID・担当者・緊急連絡先を登録しよう</p>
       </div>
     </header>
 
@@ -37,6 +37,26 @@
         <div class="field">
           <label for="displayName">名前</label>
           <input id="displayName" type="text" name="displayName" th:value="${displayName}" required autocomplete="name" placeholder="例: 田中一郎">
+        </div>
+        <div class="field field-span">
+          <label for="supervisor">担当者</label>
+          <select id="supervisor" name="supervisor" required>
+            <option value="">選択してください</option>
+            <option th:each="s : ${supervisors}"
+                    th:value="${s}"
+                    th:text="${s.label}"
+                    th:selected="${s == supervisor}"></option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="emergencyRelation">緊急連絡先（続柄）</label>
+          <input id="emergencyRelation" type="text" name="emergencyRelation"
+                 th:value="${emergencyRelation}" required placeholder="例: 父・母・配偶者">
+        </div>
+        <div class="field">
+          <label for="emergencyPhone">緊急連絡先（電話番号）</label>
+          <input id="emergencyPhone" type="tel" name="emergencyPhone"
+                 th:value="${emergencyPhone}" required placeholder="例: 090-1234-5678" autocomplete="tel">
         </div>
         <div class="field">
           <label for="password">パスワード</label>

@@ -724,6 +724,15 @@ select {
   vertical-align: middle;
 }
 
+.nav-badge-alert {
+  background: var(--out-deep);
+  box-shadow: 0 0 0 2px rgba(224, 90, 74, 0.25);
+}
+
+.top-nav a.has-nav-alert {
+  color: var(--out-deep);
+}
+
 .map-link {
   margin-top: 0;
   font-size: 0.85rem;
@@ -1010,6 +1019,31 @@ tr.is-submitted {
 
 .worker-chip.is-active .worker-chip-count {
   background: var(--accent);
+}
+
+.worker-chip.has-alert {
+  border-color: rgba(224, 90, 74, 0.65);
+  background: #fff0ed;
+  animation: punch-fade 0.45s ease-out both;
+}
+
+.worker-chip.has-alert.is-active {
+  background: #ffe0da;
+  border-color: var(--out-deep);
+  color: var(--out-deep);
+}
+
+.worker-chip-alert {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 999px;
+  background: var(--out);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 /* ===== Shift calendar ===== */

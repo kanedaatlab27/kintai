@@ -45,27 +45,47 @@ public class AdminController {
     }
 
     @GetMapping
-    public String admin(@RequestParam(required = false) Long userId, Model model) {
-        List<User> workers = userRepo.findByRoleOrderByDisplayNameAsc(Role.WORKER);
-        List<WorkerPending> workerPendings = workers.stream()
+    public String admin(@RequestParam(required = false) Supervisor supervisor,
+                        @RequestParam(required = false) Long userId,
+                        Model model) {
+        List<SupervisorPending> supervisorPendings = java.util.Arrays.stream(Supervisor.values())
+                .map(s -> {
+                    List<User> under = userRepo.findByRoleAndSupervisorOrderByDisplayNameAsc(Role.WORKER, s);
+                    long pending = under.stream()
+                            .mapToLong(u -> dailyRepo.countByStatusAndUserId(ApplicationStatus.SUBMITTED, u.getId()))
+                            .sum();
+                    return new SupervisorPending(s, pending);
+                })
+                .toList();
+
+        List<User> workersUnder = supervisor != null
+                ? userRepo.findByRoleAndSupervisorOrderByDisplayNameAsc(Role.WORKER, supervisor)
+                : List.of();
+        List<WorkerPending> workerPendings = workersUnder.stream()
                 .map(u -> new WorkerPending(u, dailyRepo.countByStatusAndUserId(ApplicationStatus.SUBMITTED, u.getId())))
                 .toList();
 
         User selectedWorker = null;
-        List<DailyApplication> applications;
-        if (userId != null) {
-            selectedWorker = workers.stream()
-                    .filter(u -> u.getId().equals(userId))
-                    .findFirst()
-                    .orElse(null);
-            applications = selectedWorker != null
-                    ? dailyRepo.findByStatusAndUserIdOrderByWorkDateDesc(ApplicationStatus.SUBMITTED, userId)
-                    : List.of();
-        } else {
-            applications = dailyRepo.findByStatusOrderByWorkDateDesc(ApplicationStatus.SUBMITTED);
+        List<DailyApplication> applications = List.of();
+        if (supervisor != null) {
+            if (userId != null) {
+                selectedWorker = workersUnder.stream()
+                        .filter(u -> u.getId().equals(userId))
+                        .findFirst()
+                        .orElse(null);
+                applications = selectedWorker != null
+                        ? dailyRepo.findByStatusAndUserIdOrderByWorkDateDesc(ApplicationStatus.SUBMITTED, userId)
+                        : List.of();
+            } else {
+                List<Long> ids = workersUnder.stream().map(User::getId).toList();
+                applications = ids.isEmpty()
+                        ? List.of()
+                        : dailyRepo.findByStatusAndUserIdInOrderByWorkDateDesc(ApplicationStatus.SUBMITTED, ids);
+            }
         }
 
-        model.addAttribute("workers", workers);
+        model.addAttribute("supervisorPendings", supervisorPendings);
+        model.addAttribute("selectedSupervisor", supervisor);
         model.addAttribute("workerPendings", workerPendings);
         model.addAttribute("selectedUserId", selectedWorker != null ? selectedWorker.getId() : null);
         model.addAttribute("selectedWorker", selectedWorker);
@@ -107,22 +127,22 @@ public class AdminController {
         return "redirect:/admin";
     }
 
-    /** 管理者用 勤怠一覧: 今日出勤した人 + シフト予定に基づく9:45未出勤アラート */
+    /** 管理者用 勤怠一覧: 担当者ごと（すべて可）+ シフト予定に基づく9:45未出勤アラート */
     @GetMapping("/attendance")
-    public String attendanceList(Model model) {
+    public String attendanceList(@RequestParam(required = false) Supervisor supervisor, Model model) {
         ZoneId tokyo = ZoneId.of("Asia/Tokyo");
         LocalDate today = LocalDate.now(tokyo);
         LocalDateTime start = today.atStartOfDay();
         LocalDateTime end = today.plusDays(1).atStartOfDay();
 
-        List<Attendance> records = attendanceRepo
+        List<Attendance> allRecords = attendanceRepo
                 .findByClockInGreaterThanEqualAndClockInLessThan(start, end);
-        Set<Long> clockedUserIds = records.stream()
+        Set<Long> clockedUserIds = allRecords.stream()
                 .map(a -> a.getUser().getId())
                 .collect(Collectors.toSet());
 
         // シフト表（申請中・承認済みの出勤）にいる人だけをアラート対象にする
-        List<User> scheduledToday = dailyRepo.findScheduledOn(
+        List<User> allScheduledToday = dailyRepo.findScheduledOn(
                         today,
                         EnumSet.of(ApplicationStatus.SUBMITTED, ApplicationStatus.APPROVED),
                         WorkType.SHIFT_9H)
@@ -131,18 +151,46 @@ public class AdminController {
                 .toList();
 
         boolean alertActive = !LocalTime.now(tokyo).isBefore(LocalTime.of(9, 45));
-        List<User> missingWorkers = alertActive
-                ? scheduledToday.stream()
+        List<User> allMissingWorkers = alertActive
+                ? allScheduledToday.stream()
                         .filter(u -> !clockedUserIds.contains(u.getId()))
                         .toList()
                 : List.of();
+
+        // 担当者チップ用：未出勤がいる担当者
+        Set<Supervisor> alertSupervisors = allMissingWorkers.stream()
+                .map(User::getSupervisor)
+                .filter(s -> s != null)
+                .collect(Collectors.toSet());
+        boolean alertAll = !allMissingWorkers.isEmpty();
+
+        List<Attendance> records = allRecords.stream()
+                .filter(a -> matchesSupervisor(a.getUser(), supervisor))
+                .toList();
+        List<User> scheduledToday = allScheduledToday.stream()
+                .filter(u -> matchesSupervisor(u, supervisor))
+                .toList();
+        List<User> missingWorkers = allMissingWorkers.stream()
+                .filter(u -> matchesSupervisor(u, supervisor))
+                .toList();
 
         model.addAttribute("today", today);
         model.addAttribute("records", records);
         model.addAttribute("missingWorkers", missingWorkers);
         model.addAttribute("alertActive", alertActive);
         model.addAttribute("scheduledCount", scheduledToday.size());
+        model.addAttribute("supervisors", Supervisor.values());
+        model.addAttribute("selectedSupervisor", supervisor);
+        model.addAttribute("alertSupervisors", alertSupervisors);
+        model.addAttribute("alertAll", alertAll);
         return "attendance-list";
+    }
+
+    private static boolean matchesSupervisor(User user, Supervisor supervisor) {
+        if (supervisor == null) {
+            return true;
+        }
+        return user.getSupervisor() == supervisor;
     }
 
     @GetMapping("/reports")
@@ -157,12 +205,19 @@ public class AdminController {
 
     @PostMapping("/daily/{id}/approve")
     public String approveDaily(@PathVariable Long id,
+                               @RequestParam(required = false) Supervisor supervisor,
                                @RequestParam(required = false) Long userId) {
         doApprove(id);
-        if (userId != null) {
-            return "redirect:/admin?userId=" + userId;
+        StringBuilder redirect = new StringBuilder("redirect:/admin");
+        boolean first = true;
+        if (supervisor != null) {
+            redirect.append(first ? "?" : "&").append("supervisor=").append(supervisor.name());
+            first = false;
         }
-        return "redirect:/admin";
+        if (userId != null) {
+            redirect.append(first ? "?" : "&").append("userId=").append(userId);
+        }
+        return redirect.toString();
     }
 
     /** 画面遷移なし承認用：承認だけ行い、204を返す（行の削除は画面側） */

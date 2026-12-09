@@ -28,6 +28,7 @@ public class InitialSetupController {
         }
         model.addAttribute("token", invite.getToken());
         model.addAttribute("email", invite.getEmail());
+        model.addAttribute("supervisors", Supervisor.values());
         return "initial-setup";
     }
 
@@ -38,6 +39,9 @@ public class InitialSetupController {
                         @RequestParam String displayName,
                         @RequestParam String password,
                         @RequestParam String confirmPassword,
+                        @RequestParam(required = false) Supervisor supervisor,
+                        @RequestParam String emergencyRelation,
+                        @RequestParam String emergencyPhone,
                         Model model) {
         UserInvite invite = findUsable(token);
         if (invite == null) {
@@ -47,10 +51,17 @@ public class InitialSetupController {
 
         String id = loginId.trim();
         String name = displayName.trim();
+        String relation = emergencyRelation == null ? "" : emergencyRelation.trim();
+        String phone = emergencyPhone == null ? "" : emergencyPhone.trim();
+
         model.addAttribute("token", invite.getToken());
         model.addAttribute("email", invite.getEmail());
         model.addAttribute("loginId", id);
         model.addAttribute("displayName", name);
+        model.addAttribute("supervisor", supervisor);
+        model.addAttribute("emergencyRelation", relation);
+        model.addAttribute("emergencyPhone", phone);
+        model.addAttribute("supervisors", Supervisor.values());
 
         if (id.length() < 3) {
             model.addAttribute("error", "ユーザーIDは3文字以上にしてください");
@@ -62,6 +73,18 @@ public class InitialSetupController {
         }
         if (users.existsByLoginId(id)) {
             model.addAttribute("error", "そのユーザーIDは既に使われています");
+            return "initial-setup";
+        }
+        if (supervisor == null) {
+            model.addAttribute("error", "担当者を選んでください");
+            return "initial-setup";
+        }
+        if (relation.isEmpty()) {
+            model.addAttribute("error", "緊急連絡先の続柄を入力してください");
+            return "initial-setup";
+        }
+        if (phone.isEmpty()) {
+            model.addAttribute("error", "緊急連絡先の電話番号を入力してください");
             return "initial-setup";
         }
         if (password == null || password.length() < 6) {
@@ -78,6 +101,9 @@ public class InitialSetupController {
         user.setDisplayName(name);
         user.setPassword(encoder.encode(password));
         user.setRole(Role.WORKER);
+        user.setSupervisor(supervisor);
+        user.setEmergencyRelation(relation);
+        user.setEmergencyPhone(phone);
         users.save(user);
 
         invite.setUsedAt(LocalDateTime.now());

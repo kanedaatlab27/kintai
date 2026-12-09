@@ -22,6 +22,16 @@ public class User {
     @Column(nullable = false)
     private Role role;
 
+    /** 担当者（稼働者のみ。管理者日次申請の絞り込みに使う） */
+    @Enumerated(EnumType.STRING)
+    private Supervisor supervisor;
+
+    /** 緊急連絡先：続柄 */
+    private String emergencyRelation;
+
+    /** 緊急連絡先：電話番号 */
+    private String emergencyPhone;
+
     public Long getId() { return id; }
     public String getLoginId() { return loginId; }
     public void setLoginId(String loginId) { this.loginId = loginId; }
@@ -31,4 +41,15 @@ public class User {
     public void setDisplayName(String displayName) { this.displayName = displayName; }
     public Role getRole() { return role; }
     public void setRole(Role role) { this.role = role; }
+    public Supervisor getSupervisor() { return supervisor; }
+    public void setSupervisor(Supervisor supervisor) { this.supervisor = supervisor; }
+    public String getEmergencyRelation() { return emergencyRelation; }
+    public void setEmergencyRelation(String emergencyRelation) { this.emergencyRelation = emergencyRelation; }
+    public String getEmergencyPhone() { return emergencyPhone; }
+    public void setEmergencyPhone(String emergencyPhone) { this.emergencyPhone = emergencyPhone; }
+
+    public boolean hasEmergencyContact() {
+        return emergencyRelation != null && !emergencyRelation.isBlank()
+                && emergencyPhone != null && !emergencyPhone.isBlank();
+    }
 }

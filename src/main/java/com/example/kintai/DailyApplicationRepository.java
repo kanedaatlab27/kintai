@@ -23,6 +23,14 @@ public interface DailyApplicationRepository extends JpaRepository<DailyApplicati
             """)
     List<DailyApplication> findByStatusAndUserIdOrderByWorkDateDesc(ApplicationStatus status, Long userId);
 
+    @Query("""
+            select d from DailyApplication d join fetch d.user
+            where d.status = :status and d.user.id in :userIds
+            order by d.user.displayName asc, d.workDate desc
+            """)
+    List<DailyApplication> findByStatusAndUserIdInOrderByWorkDateDesc(
+            ApplicationStatus status, Collection<Long> userIds);
+
     long countByStatusAndUserId(ApplicationStatus status, Long userId);
 
     /** 申請中・承認済みの出勤予定（公休以外） */
