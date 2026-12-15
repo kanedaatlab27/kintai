@@ -1,5 +1,7 @@
 package com.example.kintai;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
@@ -8,6 +10,8 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class InviteMailService {
+    private static final Logger log = LoggerFactory.getLogger(InviteMailService.class);
+
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
     private final String from;
 
@@ -21,6 +25,7 @@ public class InviteMailService {
     public boolean sendInvite(String email, String inviteUrl) {
         JavaMailSender sender = mailSenderProvider.getIfAvailable();
         if (sender == null) {
+            log.warn("招待メール未送信: JavaMailSender が未設定です（spring.mail.* を確認）");
             return false;
         }
         try {
@@ -32,8 +37,10 @@ public class InviteMailService {
             message.setSubject("【勤怠システム】初期設定のご案内");
             message.setText(buildInviteBody(email, inviteUrl));
             sender.send(message);
+            log.info("招待メールを送信しました: {}", email);
             return true;
         } catch (Exception e) {
+            log.error("招待メール送信に失敗しました: {}", email, e);
             return false;
         }
     }

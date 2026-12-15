@@ -3,15 +3,19 @@ spring.datasource.url=jdbc:postgresql://localhost:5432/kintai
 spring.datasource.username=postgres
 spring.datasource.password=
 
-# --- 招待メール自動送信（任意） ---
-# 公開URL（メール内リンク用。iPhone等から開くURLに合わせる）
-# app.base-url=https://example.com
-# app.mail.from=your-address@gmail.com
+# --- 招待メール自動送信（Brevo / 旧Sendinblue） ---
+# 1. https://app.brevo.com/settings/keys/smtp を開く
+# 2. SMTP タブで「SMTPログイン」と「SMTPキー」を取得（APIキーではない）
+# 3. 送信元メールを Brevo で認証する
+# 4. 下の値を埋めてアプリを再起動
 
-# Gmail の例（Googleアカウントで「アプリパスワード」を発行して使う）
-# spring.mail.host=smtp.gmail.com
+# メール内リンクのベース（相手の端末から開けるURL）
+# app.base-url=http://192.168.1.10:8080
+# app.mail.from=認証済みの送信元@example.com
+
+# spring.mail.host=smtp-relay.brevo.com
 # spring.mail.port=587
-# spring.mail.username=your-address@gmail.com
-# spring.mail.password=xxxx-xxxx-xxxx-xxxx
+# spring.mail.username=xxxxxxxx@smtp-brevo.com
+# spring.mail.password=（SMTPキー）
 # spring.mail.properties.mail.smtp.auth=true
 # spring.mail.properties.mail.smtp.starttls.enable=true
