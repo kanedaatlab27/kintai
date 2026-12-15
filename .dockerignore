@@ -1,0 +1,13 @@
+.git
+.idea
+.vscode
+.target
+target
+data
+*.iml
+application-local.properties
+config/application-local.properties
+src/main/resources/application-local.properties
+HELP.md
+agent-transcripts
+**/.DS_Store
