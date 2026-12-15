@@ -37,7 +37,7 @@ public class UserInvite {
     public void setUsedAt(LocalDateTime usedAt) { this.usedAt = usedAt; }
 
     public boolean isUsable() {
-        return usedAt == null && expiresAt != null && expiresAt.isAfter(LocalDateTime.now());
+        return usedAt == null && expiresAt != null && expiresAt.isAfter(AppTime.now());
     }
 
     public boolean isUsed() {

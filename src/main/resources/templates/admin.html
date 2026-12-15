@@ -27,6 +27,9 @@
 
     <section class="panel">
       <h2><span class="badge">✉</span> 稼働者招待</h2>
+      <p th:unless="${mailConfigured}" class="flash flash-error">
+        メール送信が未設定です。招待URLは画面に表示されるので手動共有してください（本番では SPRING_MAIL_* と APP_MAIL_FROM を設定）。
+      </p>
       <p th:if="${inviteMessage}" class="flash" th:text="${inviteMessage}"></p>
       <p th:if="${inviteError}" class="flash flash-error" th:text="${inviteError}"></p>
       <p th:if="${inviteUrl}" class="invite-url">
@@ -38,13 +41,14 @@
           <input id="inviteEmail" type="email" name="email" required placeholder="例: tanaka@example.com" autocomplete="email">
         </div>
         <div class="actions">
-          <button class="btn btn-primary" type="submit">メールを送る</button>
+          <button class="btn btn-primary" type="submit"
+                  th:text="${mailConfigured} ? 'メールを送る' : '招待を作成する'">メールを送る</button>
         </div>
       </form>
       <div class="hints">
         <span class="hint">URLの有効期限は72時間です</span>
-        <span class="hint">Brevo（SMTP）設定済みなら「メールを送る」で自動送信されます</span>
-        <span class="hint">未設定・失敗時は下のURLをコピーして手動共有してください</span>
+        <span class="hint" th:if="${mailConfigured}">Brevo（SMTP）設定済みです。送信失敗時のみURLを表示します</span>
+        <span class="hint" th:unless="${mailConfigured}">SMTP未設定のため、作成後に表示されるURLをコピーして共有してください</span>
       </div>
 
       <details class="invite-preview">

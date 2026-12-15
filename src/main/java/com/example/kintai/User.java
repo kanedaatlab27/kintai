@@ -18,6 +18,9 @@ public class User {
     @Column(nullable = false)
     private String displayName;
 
+    /** 招待時のメール（稼働者）。ログインIDとは別 */
+    private String email;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;
@@ -39,6 +42,8 @@ public class User {
     public void setPassword(String password) { this.password = password; }
     public String getDisplayName() { return displayName; }
     public void setDisplayName(String displayName) { this.displayName = displayName; }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
     public Role getRole() { return role; }
     public void setRole(Role role) { this.role = role; }
     public Supervisor getSupervisor() { return supervisor; }

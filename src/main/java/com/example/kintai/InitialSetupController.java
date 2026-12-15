@@ -99,6 +99,7 @@ public class InitialSetupController {
         User user = new User();
         user.setLoginId(id);
         user.setDisplayName(name);
+        user.setEmail(invite.getEmail());
         user.setPassword(encoder.encode(password));
         user.setRole(Role.WORKER);
         user.setSupervisor(supervisor);
@@ -106,8 +107,10 @@ public class InitialSetupController {
         user.setEmergencyPhone(phone);
         users.save(user);
 
-        invite.setUsedAt(LocalDateTime.now());
-        invites.save(invite);
+        int marked = invites.markUsedIfUsable(invite.getToken(), AppTime.now(), AppTime.now());
+        if (marked != 1) {
+            throw new IllegalStateException("招待URLは既に使用済みか、無効です");
+        }
 
         return "redirect:/login?setup";
     }

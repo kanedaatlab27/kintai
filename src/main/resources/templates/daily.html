@@ -26,7 +26,7 @@
 
       <p th:if="${param.changed}" class="flash">シフトを変更しました</p>
       <div class="hints" style="margin-bottom: 0.85rem;">
-        <span class="hint">申請中・承認済みの日は「シフト変更」から別日へ変更／公休にできます</span>
+        <span class="hint">申請中・承認済みの日は「シフト変更」から別日へ変更／公休にできます（承認済みを変えると再申請になります）</span>
         <a class="btn btn-primary btn-sm" th:href="@{/daily/change(month=${monthValue})}">シフト変更</a>
       </div>
 

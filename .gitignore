@@ -34,5 +34,8 @@ build/
 
 data/
 
-# ローカルDBパスワード（コミットしない）
+# ローカル秘密情報（コミットしない・JARにも入れない）
+application-local.properties
+config/application-local.properties
 src/main/resources/application-local.properties
+

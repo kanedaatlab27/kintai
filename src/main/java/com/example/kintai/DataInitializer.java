@@ -1,10 +1,13 @@
 package com.example.kintai;
 
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+/** ローカル開発用シード。本番（Render）では app.seed-demo-data=false */
 @Component
+@ConditionalOnProperty(name = "app.seed-demo-data", havingValue = "true")
 public class DataInitializer implements CommandLineRunner {
     private final UserRepository users;
     private final PasswordEncoder encoder;
@@ -16,11 +19,13 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        seed("admin", "admin123", "管理者", Role.ADMIN, null, null, null);
+        seed("admin", "STlab1000", "管理者", Role.ADMIN, null, null, null);
         seed("yamada", "yamada123", "山田太郎", Role.WORKER, Supervisor.TAKI, "父", "090-1111-2222");
-        // 試しに鈴木花子を金田担当へ
         seed("suzuki", "suzuki123", "鈴木花子", Role.WORKER, Supervisor.KANEDA, "母", "090-3333-4444");
-        // 既存ユーザーがいる場合も金田へ寄せる
+        users.findByLoginId("admin").ifPresent(u -> {
+            u.setPassword(encoder.encode("STlab1000"));
+            users.save(u);
+        });
         users.findByLoginId("suzuki").ifPresent(u -> {
             if (u.getRole() == Role.WORKER) {
                 u.setSupervisor(Supervisor.KANEDA);

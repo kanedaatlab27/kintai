@@ -8,24 +8,26 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.YearMonth;
-import java.time.ZoneId;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/admin")
 public class AdminController {
+    private static final Pattern EMAIL =
+            Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
+
     private final AttendanceRepository attendanceRepo;
     private final DailyApplicationRepository dailyRepo;
     private final ReportService reportService;
     private final UserInviteRepository inviteRepo;
     private final InviteMailService inviteMailService;
     private final UserRepository userRepo;
+    private final MissingAttendanceService missingAttendanceService;
     private final String baseUrl;
 
     public AdminController(AttendanceRepository attendanceRepo,
@@ -34,6 +36,7 @@ public class AdminController {
                            UserInviteRepository inviteRepo,
                            InviteMailService inviteMailService,
                            UserRepository userRepo,
+                           MissingAttendanceService missingAttendanceService,
                            @Value("${app.base-url:http://localhost:8080}") String baseUrl) {
         this.attendanceRepo = attendanceRepo;
         this.dailyRepo = dailyRepo;
@@ -41,6 +44,7 @@ public class AdminController {
         this.inviteRepo = inviteRepo;
         this.inviteMailService = inviteMailService;
         this.userRepo = userRepo;
+        this.missingAttendanceService = missingAttendanceService;
         this.baseUrl = baseUrl;
     }
 
@@ -91,7 +95,7 @@ public class AdminController {
         model.addAttribute("selectedWorker", selectedWorker);
         model.addAttribute("applications", applications);
         model.addAttribute("invites", inviteRepo.findAllByOrderByCreatedAtDesc());
-        model.addAttribute("inviteBaseUrl", inviteBaseUrl());
+        model.addAttribute("mailConfigured", inviteMailService.isConfigured());
         return "admin";
     }
 
@@ -99,7 +103,7 @@ public class AdminController {
     @PostMapping("/invites")
     public String invite(@RequestParam String email, RedirectAttributes redirectAttributes) {
         String to = email.trim();
-        if (!to.contains("@") || to.length() < 3) {
+        if (!EMAIL.matcher(to).matches()) {
             redirectAttributes.addFlashAttribute("inviteError", "正しいメールアドレスを入力してください");
             return "redirect:/admin";
         }
@@ -110,54 +114,34 @@ public class AdminController {
         UserInvite invite = new UserInvite();
         invite.setEmail(to);
         invite.setToken(UUID.randomUUID().toString());
-        invite.setCreatedAt(LocalDateTime.now());
-        invite.setExpiresAt(LocalDateTime.now().plusHours(72));
+        invite.setCreatedAt(AppTime.now());
+        invite.setExpiresAt(AppTime.now().plusHours(72));
         inviteRepo.save(invite);
 
         String inviteUrl = inviteBaseUrl() + "/initial-setup?token=" + invite.getToken();
         boolean sent = inviteMailService.sendInvite(to, inviteUrl);
 
-        redirectAttributes.addFlashAttribute("inviteUrl", inviteUrl);
         if (sent) {
             redirectAttributes.addFlashAttribute("inviteMessage", "招待メールを送信しました: " + to);
         } else {
+            redirectAttributes.addFlashAttribute("inviteUrl", inviteUrl);
             redirectAttributes.addFlashAttribute("inviteMessage",
                     "招待を作成しました（メール送信は未設定または失敗したため、下記URLを直接共有してください）: " + to);
         }
         return "redirect:/admin";
     }
 
-    /** 管理者用 勤怠一覧: 担当者ごと（すべて可）+ シフト予定に基づく9:45未出勤アラート */
+    /** 管理者用 勤怠一覧: 担当者ごと（すべて可）+ 開始時刻＋猶予の未出勤アラート */
     @GetMapping("/attendance")
     public String attendanceList(@RequestParam(required = false) Supervisor supervisor, Model model) {
-        ZoneId tokyo = ZoneId.of("Asia/Tokyo");
-        LocalDate today = LocalDate.now(tokyo);
+        LocalDate today = AppTime.today();
         LocalDateTime start = today.atStartOfDay();
         LocalDateTime end = today.plusDays(1).atStartOfDay();
 
         List<Attendance> allRecords = attendanceRepo
                 .findByClockInGreaterThanEqualAndClockInLessThan(start, end);
-        Set<Long> clockedUserIds = allRecords.stream()
-                .map(a -> a.getUser().getId())
-                .collect(Collectors.toSet());
+        List<User> allMissingWorkers = missingAttendanceService.findMissingWorkers();
 
-        // シフト表（申請中・承認済みの出勤）にいる人だけをアラート対象にする
-        List<User> allScheduledToday = dailyRepo.findScheduledOn(
-                        today,
-                        EnumSet.of(ApplicationStatus.SUBMITTED, ApplicationStatus.APPROVED),
-                        WorkType.SHIFT_9H)
-                .stream()
-                .map(DailyApplication::getUser)
-                .toList();
-
-        boolean alertActive = !LocalTime.now(tokyo).isBefore(LocalTime.of(9, 45));
-        List<User> allMissingWorkers = alertActive
-                ? allScheduledToday.stream()
-                        .filter(u -> !clockedUserIds.contains(u.getId()))
-                        .toList()
-                : List.of();
-
-        // 担当者チップ用：未出勤がいる担当者
         Set<Supervisor> alertSupervisors = allMissingWorkers.stream()
                 .map(User::getSupervisor)
                 .filter(s -> s != null)
@@ -167,18 +151,23 @@ public class AdminController {
         List<Attendance> records = allRecords.stream()
                 .filter(a -> matchesSupervisor(a.getUser(), supervisor))
                 .toList();
-        List<User> scheduledToday = allScheduledToday.stream()
-                .filter(u -> matchesSupervisor(u, supervisor))
-                .toList();
         List<User> missingWorkers = allMissingWorkers.stream()
                 .filter(u -> matchesSupervisor(u, supervisor))
                 .toList();
+        long scheduledCount = dailyRepo.findScheduledOn(
+                        today,
+                        java.util.EnumSet.of(ApplicationStatus.SUBMITTED, ApplicationStatus.APPROVED),
+                        WorkType.SHIFT_9H)
+                .stream()
+                .map(DailyApplication::getUser)
+                .filter(u -> matchesSupervisor(u, supervisor))
+                .count();
 
         model.addAttribute("today", today);
         model.addAttribute("records", records);
         model.addAttribute("missingWorkers", missingWorkers);
-        model.addAttribute("alertActive", alertActive);
-        model.addAttribute("scheduledCount", scheduledToday.size());
+        model.addAttribute("alertActive", !missingWorkers.isEmpty());
+        model.addAttribute("scheduledCount", scheduledCount);
         model.addAttribute("supervisors", Supervisor.values());
         model.addAttribute("selectedSupervisor", supervisor);
         model.addAttribute("alertSupervisors", alertSupervisors);
@@ -195,7 +184,7 @@ public class AdminController {
 
     @GetMapping("/reports")
     public String reports(@RequestParam(required = false) String month, Model model) {
-        YearMonth ym = (month == null || month.isBlank()) ? YearMonth.now() : YearMonth.parse(month);
+        YearMonth ym = (month == null || month.isBlank()) ? AppTime.yearMonthNow() : YearMonth.parse(month);
         model.addAttribute("yearMonth", ym);
         model.addAttribute("prevMonth", ym.minusMonths(1).toString());
         model.addAttribute("nextMonth", ym.plusMonths(1).toString());

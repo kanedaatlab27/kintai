@@ -24,7 +24,7 @@
     <section class="panel">
       <h2><span class="badge">✦</span> 公休にする</h2>
       <p class="hints" style="margin-bottom: 0.85rem;">
-        <span class="hint">この日を公休に変えます（状態はそのまま）</span>
+        <span class="hint">この日を公休に変えます（承認済みなら申請中に戻り、再承認が必要です）</span>
       </p>
       <form th:action="@{/daily/change/{date}/to-holiday(date=${app.workDate})}" method="post">
         <button class="btn btn-out" type="submit">公休にする</button>
@@ -35,7 +35,8 @@
       <h2><span class="badge">✦</span> 別日に変更する</h2>
       <div class="hints" style="margin-bottom: 0.85rem;">
         <span class="hint">変更先は<strong>申請中・承認済み以外</strong>の日だけ選べます</span>
-        <span class="hint">選んだ日が出勤になり、元の日は公休になります</span>
+        <span class="hint">選んだ日が出勤（申請中）になり、元の日は公休になります</span>
+        <span class="hint">移動後は再承認が必要です</span>
       </div>
 
       <form th:action="@{/daily/change/{date}/move(date=${app.workDate})}" method="post">

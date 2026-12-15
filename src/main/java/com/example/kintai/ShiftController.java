@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -19,7 +18,6 @@ import java.util.stream.Collectors;
 
 @Controller
 public class ShiftController {
-    private static final ZoneId TOKYO = ZoneId.of("Asia/Tokyo");
     private static final Set<ApplicationStatus> SCHEDULED_STATUSES =
             EnumSet.of(ApplicationStatus.SUBMITTED, ApplicationStatus.APPROVED);
 
@@ -35,7 +33,7 @@ public class ShiftController {
                        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                        Model model) {
         YearMonth ym = parseMonth(month);
-        LocalDate today = LocalDate.now(TOKYO);
+        LocalDate today = AppTime.today();
         LocalDate selected = (date != null && YearMonth.from(date).equals(ym)) ? date : null;
 
         List<DailyApplication> monthSchedule = dailyRepo.findScheduledBetween(
@@ -84,7 +82,7 @@ public class ShiftController {
 
     private static YearMonth parseMonth(String month) {
         if (month == null || month.isBlank()) {
-            return YearMonth.now(TOKYO);
+            return AppTime.yearMonthNow();
         }
         return YearMonth.parse(month);
     }

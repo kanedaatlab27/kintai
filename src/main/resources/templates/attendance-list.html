@@ -43,8 +43,8 @@
       </p>
     </section>
 
-    <section class="panel attendance-alert" th:if="${alertActive && !#lists.isEmpty(missingWorkers)}">
-      <h2><span class="badge badge-alert">！</span> シフト予定なのに9:45を過ぎても未出勤です</h2>
+    <section class="panel attendance-alert" th:if="${!#lists.isEmpty(missingWorkers)}">
+      <h2><span class="badge badge-alert">！</span> シフト開始の15分前を過ぎても未出勤です</h2>
       <ul class="alert-list">
         <li th:each="u : ${missingWorkers}">
           <span class="pill pill-alert" th:text="${u.displayName}">名前</span>
@@ -53,10 +53,10 @@
         </li>
       </ul>
       <div class="hints">
-        <span class="hint">シフト管理の出勤予定（申請中・承認済み）に基づきます</span>
+        <span class="hint">各日の開始時刻の15分前で判定します（申請中・承認済みの出勤予定）</span>
       </div>
     </section>
-    <section class="panel" th:if="${alertActive && #lists.isEmpty(missingWorkers) && scheduledCount > 0}">
+    <section class="panel" th:if="${#lists.isEmpty(missingWorkers) && scheduledCount > 0}">
       <p class="flash" style="margin: 0;">
         <span th:if="${selectedSupervisor == null}">今日のシフト予定者は全員出勤済みです。</span>
         <span th:unless="${selectedSupervisor == null}">

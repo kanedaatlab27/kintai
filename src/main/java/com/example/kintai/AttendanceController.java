@@ -34,7 +34,7 @@ public class AttendanceController {
         if (repo.findFirstByUserAndClockOutIsNullOrderByClockInDesc(user).isEmpty()) {
             Attendance a = new Attendance();
             a.setUser(user);
-            a.setClockIn(LocalDateTime.now());
+            a.setClockIn(AppTime.now());
             a.setClockInLat(lat);
             a.setClockInLng(lng);
             repo.save(a);
@@ -70,7 +70,7 @@ public class AttendanceController {
         User user = SecurityUtils.requireCurrentUser();
         repo.findFirstByUserAndClockOutIsNullOrderByClockInDesc(user)
             .ifPresent(a -> {
-                a.setClockOut(LocalDateTime.now());
+                a.setClockOut(AppTime.now());
                 a.setClockOutLat(lat);
                 a.setClockOutLng(lng);
                 a.setAutoClockOut(false);

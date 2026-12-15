@@ -21,18 +21,21 @@ public class InviteMailService {
         this.from = from;
     }
 
+    public boolean isConfigured() {
+        return mailSenderProvider.getIfAvailable() != null
+                && from != null && !from.isBlank();
+    }
+
     /** メール送信できたら true。SMTP未設定・送信失敗時は false（招待URL自体は有効）。 */
     public boolean sendInvite(String email, String inviteUrl) {
-        JavaMailSender sender = mailSenderProvider.getIfAvailable();
-        if (sender == null) {
-            log.warn("招待メール未送信: JavaMailSender が未設定です（spring.mail.* を確認）");
+        if (!isConfigured()) {
+            log.warn("招待メール未送信: SMTP または app.mail.from が未設定です");
             return false;
         }
+        JavaMailSender sender = mailSenderProvider.getIfAvailable();
         try {
             SimpleMailMessage message = new SimpleMailMessage();
-            if (from != null && !from.isBlank()) {
-                message.setFrom(from);
-            }
+            message.setFrom(from);
             message.setTo(email);
             message.setSubject("【勤怠システム】初期設定のご案内");
             message.setText(buildInviteBody(email, inviteUrl));

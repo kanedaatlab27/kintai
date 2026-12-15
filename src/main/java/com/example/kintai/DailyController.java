@@ -75,7 +75,8 @@ public class DailyController {
         return "daily-change-detail";
     }
 
-    /** 申請中・承認済みの公休を出勤に変える（状態はそのまま） */
+    /** 申請中・承認済みの公休を出勤に変える（承認済みなら申請中に戻す） */
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/daily/change/{date}/to-work")
     public String changeToWork(
             @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
@@ -83,13 +84,15 @@ public class DailyController {
         DailyApplication app = repo.findByUserAndWorkDate(user, date).orElse(null);
         if (app != null && app.isLocked() && app.getWorkType() == WorkType.PUBLIC_HOLIDAY) {
             applyWorkType(app, WorkType.SHIFT_9H, null, null);
+            reopenForReapproval(app);
             repo.save(app);
             return "redirect:/daily?month=" + YearMonth.from(date) + "&changed=1";
         }
         return "redirect:/daily/change?month=" + YearMonth.from(date);
     }
 
-    /** 申請中・承認済みの出勤を公休に変える（状態はそのまま） */
+    /** 申請中・承認済みの出勤を公休に変える（承認済みなら申請中に戻す） */
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/daily/change/{date}/to-holiday")
     public String changeToHoliday(
             @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
@@ -97,6 +100,7 @@ public class DailyController {
         DailyApplication app = repo.findByUserAndWorkDate(user, date).orElse(null);
         if (app != null && app.isLocked() && app.getWorkType() != WorkType.PUBLIC_HOLIDAY) {
             applyWorkType(app, WorkType.PUBLIC_HOLIDAY, null, null);
+            reopenForReapproval(app);
             repo.save(app);
             return "redirect:/daily?month=" + YearMonth.from(date) + "&changed=1";
         }
@@ -105,9 +109,10 @@ public class DailyController {
 
     /**
      * 出勤を別日へ変更する。
-     * 変更先は申請中・承認済み以外の日だけ。元の日は公休になり、
-     * 状態（申請中／承認済み）は変更先へそのまま引き継ぐ。
+     * 変更先は申請中・承認済み以外の日だけ。
+     * 元の日は公休＋未申請、先の日は出勤＋申請中（再承認が必要）。
      */
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/daily/change/{date}/move")
     public String changeToAnotherDay(
             @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
@@ -125,14 +130,22 @@ public class DailyController {
         if (target.isLocked()) {
             return "redirect:/daily/change/" + date;
         }
-        ApplicationStatus status = source.getStatus();
         applyWorkType(source, WorkType.PUBLIC_HOLIDAY, null, null);
-        // source の status は元々申請中／承認済みなのでそのまま
+        // 元日は承認キューに残さない
+        source.setStatus(ApplicationStatus.DRAFT);
         repo.save(source);
         applyWorkType(target, WorkType.SHIFT_9H, null, null);
-        target.setStatus(status);
+        // 先の日は必ず申請中（再承認）
+        target.setStatus(ApplicationStatus.SUBMITTED);
         repo.save(target);
         return "redirect:/daily?month=" + YearMonth.from(date) + "&changed=1";
+    }
+
+    /** 承認済みを内容変更したら、管理者の再承認が必要になるよう申請中へ戻す */
+    private static void reopenForReapproval(DailyApplication app) {
+        if (app.getStatus() == ApplicationStatus.APPROVED) {
+            app.setStatus(ApplicationStatus.SUBMITTED);
+        }
     }
 
     private void addMonthAttributes(Model model, YearMonth ym) {
@@ -219,7 +232,7 @@ public class DailyController {
 
     private static YearMonth parseMonth(String month) {
         if (month == null || month.isBlank()) {
-            return YearMonth.now();
+            return AppTime.yearMonthNow();
         }
         return YearMonth.parse(month);
     }

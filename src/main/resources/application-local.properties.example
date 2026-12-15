@@ -1,13 +1,17 @@
-# A5M2 と同じ接続情報を設定してください
+# このファイルをプロジェクト直下の application-local.properties にコピーし、
+# 値を埋めてください（JAR には含まれません / gitignore 済み）
+
 spring.datasource.url=jdbc:postgresql://localhost:5432/kintai
 spring.datasource.username=postgres
 spring.datasource.password=
+
+# ローカルだけデモアカウントを投入
+app.seed-demo-data=true
 
 # --- 招待メール自動送信（Brevo / 旧Sendinblue） ---
 # 1. https://app.brevo.com/settings/keys/smtp を開く
 # 2. SMTP タブで「SMTPログイン」と「SMTPキー」を取得（APIキーではない）
 # 3. 送信元メールを Brevo で認証する
-# 4. 下の値を埋めてアプリを再起動
 
 # メール内リンクのベース（相手の端末から開けるURL）
 # app.base-url=http://192.168.1.10:8080
