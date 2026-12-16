@@ -27,8 +27,11 @@
 
     <section class="panel">
       <h2><span class="badge">✉</span> 稼働者招待</h2>
-      <p th:unless="${mailConfigured}" class="flash flash-error">
-        メール送信が未設定です。招待URLは画面に表示されるので手動共有してください（本番では SPRING_MAIL_* と APP_MAIL_FROM を設定）。
+      <p th:unless="${mailConfigured}" class="flash flash-notice">
+        招待メールはまだ使えません。Render で
+        <strong>APP_MAIL_FROM</strong> と
+        <strong>SPRING_MAIL_HOST / PORT / USERNAME / PASSWORD</strong>
+        を入れて再デプロイしてください。今は作成後のURLを手動共有できます。
       </p>
       <p th:if="${inviteMessage}" class="flash" th:text="${inviteMessage}"></p>
       <p th:if="${inviteError}" class="flash flash-error" th:text="${inviteError}"></p>
